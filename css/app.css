@@ -23,6 +23,7 @@ h1, h2, h3, h4 {
 p, li, span, button { overflow-wrap: break-word; }
 p { margin: 0; }
 button, input, textarea { font-family: inherit; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 .hidden { display: none !important; }
 .muted { color: var(--md-text-muted); font-size: 0.94rem; }
 .full-width { width: 100%; justify-content: center; }
@@ -34,7 +35,7 @@ button, input, textarea { font-family: inherit; }
   z-index: 9999;
 }
 
-/* Top Bar (Fixed pixel floor/ceiling so XL font never breaks header height) */
+/* Top Bar */
 .top-bar {
   position: sticky;
   top: 0;
@@ -194,7 +195,7 @@ button, input, textarea { font-family: inherit; }
   white-space: nowrap;
 }
 
-/* Flexible Avatar Renderer (Supports 1 Emoji, 2 Emojis, or 1–3 English Letters) */
+/* Flexible Avatar Renderer */
 .avatar-btn {
   width: 40px;
   height: 40px;
@@ -222,7 +223,6 @@ button, input, textarea { font-family: inherit; }
   white-space: nowrap;
 }
 
-/* Sizes inside 40px header button / leaderboard badge */
 .avatar-btn .av-render[data-av-kind="emoji1"],
 .lb-av .av-render[data-av-kind="emoji1"] { font-size: 21px; }
 
@@ -232,7 +232,6 @@ button, input, textarea { font-family: inherit; }
 .avatar-btn .av-render[data-av-kind="text"],
 .lb-av .av-render[data-av-kind="text"] { font-size: 13px; letter-spacing: 0.02em; }
 
-/* Sizes inside 64px Profile & Modal Preview box */
 .profile-avatar-lg .av-render[data-av-kind="emoji1"],
 .avatar-preview-badge .av-render[data-av-kind="emoji1"] { font-size: 34px; }
 
@@ -276,7 +275,7 @@ button, input, textarea { font-family: inherit; }
   padding: 4px;
   width: 100%;
   font-weight: 700;
-  font-size: 12px; /* Fixed px so bottom bar never overflows at XL font */
+  font-size: 12px;
 }
 
 .nav-pill {
@@ -336,6 +335,14 @@ button, input, textarea { font-family: inherit; }
   margin-bottom: 24px;
 }
 
+.hero-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .batch-tag {
   display: inline-block;
   padding: 5px 14px;
@@ -344,7 +351,16 @@ button, input, textarea { font-family: inherit; }
   color: var(--md-on-secondary-container);
   font-size: 0.82rem;
   font-weight: 700;
-  margin-bottom: 10px;
+}
+
+.account-pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--md-success-bg);
+  color: var(--md-success);
+  font-size: 0.8rem;
+  font-weight: 800;
 }
 
 .hero-heading { font-size: clamp(1.35rem, 2.5vw, 2rem); font-weight: 800; margin-bottom: 8px; }
@@ -626,6 +642,14 @@ button, input, textarea { font-family: inherit; }
   border: 1px solid #FCD34D;
 }
 
+.empty-auth-box {
+  text-align: center;
+  padding: 22px 10px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
 /* Badges Grid */
 .badges-grid {
   display: grid;
@@ -659,6 +683,22 @@ button, input, textarea { font-family: inherit; }
 /* Profile Tab */
 .profile-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
 .profile-hero-text { min-width: 0; flex: 1; }
+.prof-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.admin-inline-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: #1E1B4B;
+  color: #FDE68A;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.prof-email-line {
+  font-size: 0.84rem;
+  color: var(--md-primary);
+  font-weight: 600;
+  margin-top: 2px;
+}
 .profile-avatar-lg {
   width: 66px; height: 66px; flex-shrink: 0; border-radius: 22px;
   background: var(--md-primary-container);
@@ -678,6 +718,46 @@ button, input, textarea { font-family: inherit; }
 .mini-stat b { display: block; font-size: 1.4rem; font-family: var(--font-display); color: var(--md-primary); }
 .mini-stat span { font-size: 0.8rem; color: var(--md-text-muted); font-weight: 600; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.uid-helper {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--md-bg);
+  border: 1px dashed var(--md-outline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--md-text-muted);
+}
+
+/* Signed-In Account Card inside Auth Modal */
+.signed-in-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--md-success-bg);
+  border: 1.5px solid #86EFAC;
+}
+.signed-in-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.86rem;
+  color: #14532D;
+}
+.signed-in-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 
 /* Font Size Selector Grid */
 .font-size-grid {
@@ -776,6 +856,7 @@ button, input, textarea { font-family: inherit; }
 .tiny-note { font-size: 0.8rem; color: var(--md-text-muted); margin-top: 8px; text-align: center; }
 
 .form-stack { display: grid; gap: 16px; }
+.form-stack.dimmed { opacity: 0.55; }
 .field-label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 700; }
 .field-label input[type="text"], textarea {
   width: 100%;
@@ -1044,7 +1125,7 @@ button, input, textarea { font-family: inherit; }
   font-size: 0.86rem;
   font-weight: 600;
   box-shadow: var(--shadow-md);
-  max-width: min(100%, 420px);
+  max-width: min(100%, 440px);
   animation: fadeUp 0.25s ease;
 }
 

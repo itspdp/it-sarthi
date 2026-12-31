@@ -223,6 +223,7 @@ let questState = null;
 
 // ================================================================
 // AVATAR VALIDATOR & RENDERER (Any 1–2 Emojis OR 1–3 English Chars)
+// Supports standard emojis, ZWJ combos, flags, hearts, & keycaps.
 // ================================================================
 function splitGraphemes(str) {
   if (typeof Intl !== "undefined" && Intl.Segmenter) {
@@ -232,21 +233,26 @@ function splitGraphemes(str) {
   return Array.from(str);
 }
 
+function isEmojiGrapheme(g) {
+  // Extended pictographic (most emojis), regional flags, or keycap emojis (1️⃣, #️⃣)
+  return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}|^[0-9#*]\uFE0F?\u20E3$/u.test(g);
+}
+
 function parseAvatar(rawInput) {
   const trimmed = String(rawInput || "").trim();
   if (!trimmed) {
-    return { valid: false, value: "🧑‍🎓", kind: "emoji1", msg: "Enter 1–2 emojis or 1–3 English characters." };
+    return { valid: false, value: "🧑‍🎓", kind: "emoji1", msg: "Enter 1–2 emojis or 1–3 English letters/digits." };
   }
 
-  // Case 1: 1 to 3 English letters/digits
-  if (/^[A-Za-z0-9]{1,3}$/.test(trimmed)) {
-    return { valid: true, value: trimmed.toUpperCase(), kind: "text", msg: "Looks great! Initials avatar ready." };
+  // Case 1: 1 to 3 English letters/digits (ignore spaces)
+  const compactText = trimmed.replace(/\s+/g, "");
+  if (/^[A-Za-z0-9]{1,3}$/.test(compactText)) {
+    return { valid: true, value: compactText.toUpperCase(), kind: "text", msg: "Initials avatar ready!" };
   }
 
-  // Case 2: 1 or 2 Emojis (including ZWJ / skin-tone / flag emojis)
+  // Case 2: 1 or 2 Emojis (strip spaces between emojis)
   const graphemes = splitGraphemes(trimmed).filter((g) => g.trim() !== "");
-  const emojiRegex = /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}/u;
-  const allEmojis = graphemes.length > 0 && graphemes.every((g) => emojiRegex.test(g));
+  const allEmojis = graphemes.length > 0 && graphemes.every(isEmojiGrapheme);
 
   if (allEmojis && graphemes.length <= 2) {
     return {
@@ -291,9 +297,11 @@ function applyFontSize(size, syncProfile = false) {
     btn.classList.toggle("active", btn.dataset.setFont === valid);
   });
 
-  if (syncProfile && user) {
+  if (syncProfile && user && (!backend.isLive || backend.hasAuthUser())) {
     user.fontSize = valid;
-    backend.saveUserProfile(user).catch(() => {});
+    backend.saveUserProfile(user).catch((err) => {
+      console.warn("Font size cloud sync skipped:", err);
+    });
   }
 }
 
@@ -307,35 +315,39 @@ document.addEventListener("DOMContentLoaded", () => {
   startExamCountdown();
   wireEvents();
 
-  backend.init((loadedUser, isLive) => {
-    const modePill = document.getElementById("mode-pill");
-    const statusNote = document.getElementById("firebase-status-note");
+  backend.init(
+    (loadedUser, isLive) => {
+      const modePill = document.getElementById("mode-pill");
+      if (isLive) {
+        modePill.textContent = "Class 10 • Code 402 • Live Cloud";
+      } else {
+        modePill.textContent = "Class 10 • Code 402 • Demo Mode";
+      }
 
-    if (isLive) {
-      modePill.textContent = "Class 10 • Code 402 • Live Cloud";
-      statusNote.textContent = "Google Sign-In syncs your XP, 10th A rank & teacher grades across devices.";
-    } else {
-      modePill.textContent = "Class 10 • Code 402 • Demo Mode";
-      statusNote.textContent = "Demo Mode active (paste Firebase keys in js/firebase-config.js to go live).";
+      if (!loadedUser) {
+        user = createGuestTemplate();
+        renderAll();
+        openAuthModal();
+      } else {
+        user = loadedUser;
+        if (user.lang) i18n.set(user.lang);
+        if (user.fontSize) applyFontSize(user.fontSize, false);
+        renderAll();
+        if (user.isNew) {
+          openAuthModal();
+        }
+      }
+    },
+    (err) => {
+      fx.toast(friendlyFirebaseError(err));
     }
-
-    if (!loadedUser) {
-      user = createGuestTemplate();
-      renderAll();
-      openAuthModal();
-    } else {
-      user = loadedUser;
-      if (user.lang) i18n.set(user.lang);
-      if (user.fontSize) applyFontSize(user.fontSize, false);
-      renderAll();
-      if (user.isNew) openAuthModal();
-    }
-  });
+  );
 });
 
 function createGuestTemplate() {
   return {
     uid: "local_" + Math.random().toString(36).slice(2, 9),
+    isGuest: true,
     displayName: "Champion",
     batchCode: DEFAULT_BATCH,
     avatar: "🧑‍🎓",
@@ -349,6 +361,23 @@ function createGuestTemplate() {
     recalls: [],
     isAdmin: false
   };
+}
+
+function friendlyFirebaseError(err) {
+  const code = err && (err.code || err.message) ? String(err.code || err.message) : "";
+  if (code.includes("permission-denied")) {
+    return "Firestore Rules blocked saving! Publish the updated firestore.rules in Firebase Console.";
+  }
+  if (code.includes("unauthorized-domain")) {
+    return "Add your github.io domain in Firebase Auth -> Settings -> Authorized domains.";
+  }
+  if (code.includes("popup-closed")) {
+    return "Google Sign-In popup was closed before finishing.";
+  }
+  if (code === "AUTH_REQUIRED") {
+    return "Please click 'Continue with Google' first so your progress saves to the cloud.";
+  }
+  return "Sync error: " + (code || "Check your internet or Firebase config.");
 }
 
 function startExamCountdown() {
@@ -373,6 +402,8 @@ function renderAll() {
   if (!user) return;
   i18n.applyDOM();
 
+  const signedIn = backend.hasAuthUser();
+
   document.getElementById("hdr-xp").textContent = user.xp || 0;
   document.getElementById("hdr-streak").textContent = user.streak || 1;
   document.getElementById("mob-xp").textContent = user.xp || 0;
@@ -381,8 +412,22 @@ function renderAll() {
   document.getElementById("hero-name").textContent = user.displayName || "Champion";
   document.getElementById("hero-batch-tag").textContent = `Batch: ${user.batchCode || DEFAULT_BATCH}`;
 
-  document.getElementById("admin-link").classList.toggle("hidden", !user.isAdmin);
-  document.getElementById("logout-btn").classList.toggle("hidden", !backend.isLive);
+  // Clear signed-in account pill in Hero
+  const acctPill = document.getElementById("hero-account-pill");
+  if (signedIn) {
+    acctPill.classList.remove("hidden");
+    acctPill.textContent = user.isAdmin ? "🛡️ Teacher Admin • Signed In" : "✓ Google Account Synced";
+  } else {
+    acctPill.classList.add("hidden");
+  }
+
+  document.getElementById("hero-login-btn-text").textContent = signedIn
+    ? (i18n.get() === "en" ? "Edit Profile / Avatar" : "Profile / Avatar Edit")
+    : i18n.t("btn_switch_profile");
+
+  // Admin Button visibility (verified via Firestore admins/{uid})
+  document.getElementById("admin-open-btn").classList.toggle("hidden", !user.isAdmin);
+  document.getElementById("logout-btn").classList.toggle("hidden", !signedIn);
 
   const totalNodes = WORLDS.reduce((acc, w) => acc + w.nodes.length, 0);
   const doneCount = Object.keys(user.completedNodes || {}).length;
@@ -390,17 +435,74 @@ function renderAll() {
   document.getElementById("readiness-pct").textContent = `${pct}%`;
   document.getElementById("readiness-bar").style.width = `${pct}%`;
 
+  // Profile Tab
   applyAvatar(document.getElementById("prof-avatar"), user.avatar);
   document.getElementById("prof-name").textContent = user.displayName || "Champion";
-  document.getElementById("prof-meta").textContent = `Batch: ${user.batchCode} • ${backend.isLive ? "Google Verified" : "Demo Mode"}`;
+  document.getElementById("prof-admin-badge").classList.toggle("hidden", !user.isAdmin);
+  document.getElementById("prof-meta").textContent = `Batch: ${user.batchCode} • ${
+    signedIn ? "Google Verified" : backend.isLive ? "Not Signed In" : "Demo Mode"
+  }`;
+
+  const emailLine = document.getElementById("prof-email-line");
+  if (signedIn && user.email) {
+    emailLine.textContent = user.email;
+    emailLine.classList.remove("hidden");
+  } else {
+    emailLine.classList.add("hidden");
+  }
+
+  // Private UID helper box (only shown to signed-in user for easy Admin setup)
+  const uidBox = document.getElementById("uid-helper-box");
+  if (signedIn && user.uid) {
+    document.getElementById("prof-uid-code").textContent = user.uid;
+    uidBox.classList.remove("hidden");
+  } else {
+    uidBox.classList.add("hidden");
+  }
+
   document.getElementById("prof-xp").textContent = user.xp || 0;
   document.getElementById("prof-streak").textContent = user.streak || 1;
   document.getElementById("prof-nodes").textContent = doneCount;
 
+  syncAuthModalAccountState();
   renderWorlds();
   renderBadges();
   renderRecalls();
   renderLeaderboard();
+}
+
+function syncAuthModalAccountState() {
+  const signedIn = backend.hasAuthUser();
+  const googleBtn = document.getElementById("google-signin-btn");
+  const signedCard = document.getElementById("signed-in-account-card");
+  const statusNote = document.getElementById("firebase-status-note");
+  const form = document.getElementById("profile-form");
+  const submitBtn = document.getElementById("save-profile-submit-btn");
+
+  if (backend.isLive) {
+    if (signedIn) {
+      googleBtn.classList.add("hidden");
+      signedCard.classList.remove("hidden");
+      document.getElementById("modal-account-email").textContent = user.email || "Google Account";
+      statusNote.textContent = user.isNew
+        ? "Step 2: Pick your Display Name, Batch & Avatar below, then click Save."
+        : "Changes to your Name, Batch, or Avatar sync instantly to Firebase.";
+      form.classList.remove("dimmed");
+      submitBtn.disabled = false;
+    } else {
+      googleBtn.classList.remove("hidden");
+      signedCard.classList.add("hidden");
+      statusNote.textContent = "Step 1: Sign in with Google first to save your profile & join 10th A.";
+      form.classList.add("dimmed");
+      submitBtn.disabled = true;
+    }
+  } else {
+    googleBtn.classList.remove("hidden");
+    signedCard.classList.add("hidden");
+    statusNote.textContent = "Demo Mode active (paste keys in js/firebase-keys.js to go live).";
+    form.classList.remove("dimmed");
+    submitBtn.disabled = false;
+  }
 }
 
 function renderWorlds() {
@@ -504,12 +606,37 @@ function renderRecalls() {
 
 async function renderLeaderboard() {
   const box = document.getElementById("leaderboard-list");
-  const rows = await backend.fetchLeaderboard(lbFilter, user);
+  const result = await backend.fetchLeaderboard(lbFilter, user);
 
+  if (result.requiresAuth) {
+    box.innerHTML = `
+      <div class="empty-auth-box">
+        <p class="muted">${i18n.get() === "en"
+          ? "Sign in with Google to view the live Batch 10th A Leaderboard."
+          : "Live Batch 10th A Leaderboard dekhne ke liye Google se Sign In karo."}</p>
+        <button id="lb-signin-prompt" class="pill-btn primary-btn" type="button">
+          <span class="material-symbols-rounded icon-sm">login</span>
+          <span>${i18n.t("btn_google_signin")}</span>
+        </button>
+      </div>
+    `;
+    document.getElementById("lb-signin-prompt").addEventListener("click", () => {
+      fx.tap();
+      openAuthModal();
+    });
+    return;
+  }
+
+  if (result.error) {
+    box.innerHTML = `<p class="muted">${escapeHtml(friendlyFirebaseError(result.error))}</p>`;
+    return;
+  }
+
+  const rows = result.rows || [];
   if (!rows.length) {
     box.innerHTML = `<p class="muted">${i18n.get() === "en"
-      ? "No students in this batch yet. Sign in and earn XP to claim Rank #1!"
-      : "Is batch me abhi koi student nahi hai. Sign in karo aur XP kama kar Rank #1 lo!"}</p>`;
+      ? "No students saved in this batch yet. Save your profile & earn XP to claim Rank #1!"
+      : "Is batch me abhi koi student save nahi hai. Apna profile save karo aur XP kama kar Rank #1 lo!"}</p>`;
     return;
   }
 
@@ -531,6 +658,60 @@ async function renderLeaderboard() {
       </div>
     `;
   }).join("");
+}
+
+// ================================================================
+// TEACHER ADMIN QUICK CONSOLE (Live Roster Preview)
+// ================================================================
+async function openAdminQuickConsole() {
+  if (!user || !user.isAdmin) {
+    fx.wrong();
+    return;
+  }
+  const modal = document.getElementById("admin-modal");
+  const body = document.getElementById("admin-modal-body");
+  modal.classList.remove("hidden");
+  body.innerHTML = `<p class="muted">Loading registered students from Firestore...</p>`;
+
+  try {
+    const students = await backend.fetchAllStudentsForAdmin();
+    const batch10A = students.filter((s) => s.batchCode === DEFAULT_BATCH);
+    const totalPendingRecalls = students.reduce(
+      (sum, s) => sum + ((s.recalls || []).filter((r) => !r.teacherGrade).length),
+      0
+    );
+
+    const listHtml = students.length
+      ? students.map((s) => {
+          const done = Object.keys(s.completedNodes || {}).length;
+          const pending = (s.recalls || []).filter((r) => !r.teacherGrade).length;
+          return `
+            <div class="lb-row">
+              <div class="lb-left">
+                <span class="lb-av">${avatarSpanHtml(s.avatar)}</span>
+                <div class="lb-info">
+                  <div class="lb-name">${escapeHtml(s.displayName || "Unnamed")}</div>
+                  <div class="lb-batch">${escapeHtml(s.batchCode || "—")} • Quests: ${done} • Pending Grading: ${pending}</div>
+                </div>
+              </div>
+              <div class="lb-xp">${s.xp || 0} XP</div>
+            </div>
+          `;
+        }).join("")
+      : `<p class="muted">No student profiles saved in Firestore yet.</p>`;
+
+    body.innerHTML = `
+      <div class="profile-stats-grid" style="margin-bottom:4px">
+        <div class="mini-stat"><b>${batch10A.length}</b><span>Batch 10th A</span></div>
+        <div class="mini-stat"><b>${students.length}</b><span>Total Users</span></div>
+        <div class="mini-stat"><b>${totalPendingRecalls}</b><span>Answers to Grade</span></div>
+      </div>
+      <div class="leaderboard-card" style="margin-bottom:0; padding:12px">${listHtml}</div>
+      <p class="tiny-note">Full Chart.js analytics, In-App Grading Queue & CSV Export ship in the dedicated Admin Dashboard sprint.</p>
+    `;
+  } catch (err) {
+    body.innerHTML = `<p class="muted">${escapeHtml(friendlyFirebaseError(err))}</p>`;
+  }
 }
 
 // ================================================================
@@ -722,7 +903,6 @@ function renderQuestStep() {
       secsEl.textContent = String(questState.peekLeft);
       fillEl.style.width = "100%";
 
-      // Trigger smooth shrink right after frame paint
       requestAnimationFrame(() => {
         fillEl.style.width = `${((PEEK_DURATION_SEC - 1) / PEEK_DURATION_SEC) * 100}%`;
       });
@@ -878,16 +1058,25 @@ async function completeStarterQuest() {
     ...(user.recalls || []).filter((r) => r.nodeId !== STARTER_QUEST.id)
   ];
 
-  user = await backend.saveUserProfile(user);
-  await backend.logAttempt(user, {
-    unitId: "w3",
-    nodeId: STARTER_QUEST.id,
-    score: questState.score,
-    maxScore: STARTER_QUEST.questions.length,
-    recallHits: questState.recallHits,
-    usedPeek: questState.peekUsed,
-    recallText: questState.recallText.trim()
-  });
+  try {
+    if (!backend.isLive || backend.hasAuthUser()) {
+      user = await backend.saveUserProfile(user);
+      await backend.logAttempt(user, {
+        unitId: "w3",
+        nodeId: STARTER_QUEST.id,
+        score: questState.score,
+        maxScore: STARTER_QUEST.questions.length,
+        recallHits: questState.recallHits,
+        usedPeek: questState.peekUsed,
+        recallText: questState.recallText.trim()
+      });
+    } else {
+      fx.toast("Sign in with Google to save your XP to the 10th A Leaderboard!");
+    }
+  } catch (err) {
+    console.error("Quest save failed:", err);
+    fx.toast(friendlyFirebaseError(err));
+  }
 
   questState.step = 4;
   renderQuestStep();
@@ -920,7 +1109,13 @@ function wireEvents() {
     const next = i18n.toggle();
     if (user) {
       user.lang = next;
-      await backend.saveUserProfile(user);
+      if (!backend.isLive || backend.hasAuthUser()) {
+        try {
+          await backend.saveUserProfile(user);
+        } catch (err) {
+          console.warn("Language cloud sync failed:", err);
+        }
+      }
     }
     renderAll();
     if (!document.getElementById("quest-modal").classList.contains("hidden") && questState) {
@@ -934,7 +1129,26 @@ function wireEvents() {
     document.getElementById("settings-modal").classList.remove("hidden");
   });
 
-  // Font Size Pickers (Synced between Settings Modal & Profile Tab)
+  // Admin Quick Console Trigger
+  document.getElementById("admin-open-btn").addEventListener("click", () => {
+    fx.tap();
+    openAdminQuickConsole();
+  });
+
+  // Copy UID helper button
+  document.getElementById("copy-uid-btn").addEventListener("click", async () => {
+    fx.tap();
+    const uidText = document.getElementById("prof-uid-code").textContent;
+    if (!uidText) return;
+    try {
+      await navigator.clipboard.writeText(uidText);
+      fx.toast("UID copied! Paste it as Document ID under Firestore -> admins.");
+    } catch {
+      fx.toast("Copy failed — select and copy the UID manually.");
+    }
+  });
+
+  // Font Size Pickers
   document.querySelectorAll("[data-set-font]").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
@@ -963,13 +1177,23 @@ function wireEvents() {
   document.getElementById("open-signin-banner-btn").addEventListener("click", () => { fx.tap(); openAuthModal(); });
   document.getElementById("edit-profile-btn").addEventListener("click", () => { fx.tap(); openAuthModal(); });
 
-  // Modal Close Buttons
+  // Modal Close Buttons & Escape Key
   document.querySelectorAll(".modal-close").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
       if (btn.dataset.close === "quest-modal") closeQuestModal();
       else document.getElementById(btn.dataset.close).classList.add("hidden");
     });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    ["auth-modal", "settings-modal", "admin-modal"].forEach((id) => {
+      document.getElementById(id).classList.add("hidden");
+    });
+    if (!document.getElementById("quest-modal").classList.contains("hidden")) {
+      closeQuestModal();
+    }
   });
 
   // Batch Chips
@@ -1009,7 +1233,7 @@ function wireEvents() {
     });
   });
 
-  // Language Pref Chips inside Onboarding
+  // Language Pref Chips
   document.querySelectorAll("#lang-pref-chips .choice-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       fx.tap();
@@ -1018,32 +1242,53 @@ function wireEvents() {
     });
   });
 
-  // Google Sign-In Button
-  document.getElementById("google-signin-btn").addEventListener("click", async () => {
+  // Shared Google Sign-In Handler
+  const handleGoogleSignIn = async () => {
     fx.tap();
     try {
       const signedUser = await backend.signInWithGoogle();
       user = signedUser;
-      document.getElementById("input-name").value = user.displayName || "";
-      avInput.value = user.avatar || "🧑‍🎓";
-      syncAvatarPreview();
-      fx.correct(1);
-      fx.toast("Google Sign-In successful! Confirm your display name below.");
+      if (user.lang) i18n.set(user.lang);
+      if (user.fontSize) applyFontSize(user.fontSize, false);
+      renderAll();
+
+      if (!user.isNew) {
+        // Returning user: close modal immediately and welcome back!
+        document.getElementById("auth-modal").classList.add("hidden");
+        fx.fanfare();
+        fx.toast(`Welcome back, ${user.displayName}! 🚀`);
+      } else {
+        // Brand-new Google user: pre-fill name & stay in modal for Step 2
+        document.getElementById("input-name").value = user.displayName || "";
+        avInput.value = user.avatar || "🧑‍🎓";
+        syncAvatarPreview();
+        fx.correct(1);
+        fx.toast("Google connected! Confirm your Display Name & Avatar, then click Save.");
+      }
     } catch (err) {
       if (err.message === "DEMO_MODE") {
-        fx.toast("Running in Demo Mode — enter your name below to preview, or paste Firebase keys to go live.");
+        fx.toast("Running in Demo Mode — enter your name below, or paste keys in js/firebase-keys.js.");
       } else {
         fx.wrong();
-        fx.toast("Google Sign-In popup closed or domain not added in Firebase Authorized Domains yet.");
+        fx.toast(friendlyFirebaseError(err));
       }
     }
-  });
+  };
 
-  // Save Profile Form
+  document.getElementById("google-signin-btn").addEventListener("click", handleGoogleSignIn);
+  document.getElementById("modal-switch-account-btn").addEventListener("click", handleGoogleSignIn);
+
+  // Save Profile Form (With Full Error Handling & Instant Visual Feedback)
   document.getElementById("profile-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("input-name").value.trim();
     if (!name) return;
+
+    if (backend.isLive && !backend.hasAuthUser()) {
+      fx.wrong();
+      fx.toast("Please click 'Continue with Google' above first!");
+      return;
+    }
 
     const parsedAv = parseAvatar(avInput.value);
     if (!parsedAv.valid) {
@@ -1059,22 +1304,34 @@ function wireEvents() {
     const badges = new Set(user.badges || []);
     badges.add("first_login");
 
-    user = {
-      ...user,
-      displayName: name,
-      batchCode: batch,
-      avatar: parsedAv.value,
-      lang: activeLang ? activeLang.dataset.lang : "hi_en",
-      fontSize: document.documentElement.getAttribute("data-font") || "normal",
-      badges: Array.from(badges)
-    };
+    const submitBtn = document.getElementById("save-profile-submit-btn");
+    submitBtn.disabled = true;
 
-    i18n.set(user.lang);
-    user = await backend.saveUserProfile(user);
-    document.getElementById("auth-modal").classList.add("hidden");
-    fx.fanfare();
-    fx.toast(`Welcome aboard, ${user.displayName}! 🚀`);
-    renderAll();
+    try {
+      const updated = {
+        ...user,
+        isGuest: false,
+        displayName: name,
+        batchCode: batch,
+        avatar: parsedAv.value,
+        lang: activeLang ? activeLang.dataset.lang : "hi_en",
+        fontSize: document.documentElement.getAttribute("data-font") || "normal",
+        badges: Array.from(badges)
+      };
+
+      i18n.set(updated.lang);
+      user = await backend.saveUserProfile(updated);
+      document.getElementById("auth-modal").classList.add("hidden");
+      fx.fanfare();
+      fx.toast(`Profile saved, ${user.displayName}! (${user.avatar})`);
+      renderAll();
+    } catch (err) {
+      console.error("Profile save error:", err);
+      fx.wrong();
+      fx.toast(friendlyFirebaseError(err));
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 
   // Sign Out
@@ -1083,6 +1340,7 @@ function wireEvents() {
     await backend.signOut();
     user = createGuestTemplate();
     renderAll();
+    fx.toast("Signed out cleanly.");
     openAuthModal();
   });
 
@@ -1100,7 +1358,7 @@ function wireEvents() {
 
 function openAuthModal() {
   if (user) {
-    document.getElementById("input-name").value = user.displayName === "Champion" ? "" : (user.displayName || "");
+    document.getElementById("input-name").value = user.isGuest ? "" : (user.displayName || "");
     document.getElementById("input-batch").value = user.batchCode || DEFAULT_BATCH;
     document.querySelectorAll("#batch-chips .choice-chip").forEach((c) => {
       c.classList.toggle("active", c.dataset.batch === (user.batchCode || DEFAULT_BATCH));
@@ -1117,6 +1375,7 @@ function openAuthModal() {
       c.classList.toggle("active", c.dataset.lang === (user.lang || i18n.get()));
     });
   }
+  syncAuthModalAccountState();
   document.getElementById("auth-modal").classList.remove("hidden");
 }
 

@@ -57,15 +57,15 @@
         <span class="xp-chip">⚡ <b id="hdr-xp">0</b> XP</span>
       </div>
 
-      <!-- Admin Button (Shown only for Admin Email) -->
-      <a id="admin-link" href="admin.html" class="pill-btn admin-btn compact-pill hidden">
+      <!-- Admin Quick Console Button (Shown ONLY when Firestore admins/{uid} matches) -->
+      <button id="admin-open-btn" type="button" class="pill-btn admin-btn compact-pill hidden">
         <span class="material-symbols-rounded icon-sm">shield_person</span>
         <span class="hide-xs">Admin</span>
-      </a>
+      </button>
 
       <!-- User Avatar Trigger -->
       <button id="profile-btn" class="avatar-btn" type="button" title="Profile & Sign In" aria-label="Open Profile">
-        <span id="hdr-avatar" class="av-render">🧑‍🎓</span>
+        <span id="hdr-avatar" class="av-render" data-av-kind="emoji1">🧑‍🎓</span>
       </button>
     </div>
   </header>
@@ -103,14 +103,17 @@
       <section id="tab-journey" class="tab-view active">
         <!-- Mobile Compact Stats Strip -->
         <div class="mobile-stats-strip">
-          <span class="streak-chip">🔥 <b id="mob-streak">0</b> <span data-i18n="stat_streak_short">Streak</span></span>
+          <span class="streak-chip">🔥 <b id="mob-streak">0</b> <span data-i18n="stat_streak_short">Day Streak</span></span>
           <span class="xp-chip">⚡ <b id="mob-xp">0</b> XP</span>
         </div>
 
         <!-- Hero Banner: Greeting + Exam Countdown + Readiness -->
         <div class="hero-card">
           <div class="hero-left">
-            <div class="batch-tag" id="hero-batch-tag">Batch: 10th A</div>
+            <div class="hero-tag-row">
+              <span class="batch-tag" id="hero-batch-tag">Batch: 10th A</span>
+              <span class="account-pill hidden" id="hero-account-pill">Google Signed In ✓</span>
+            </div>
             <h2 class="hero-heading">
               <span data-i18n="hero_hi">Hey</span> <span id="hero-name">Champion</span>! 👋
             </h2>
@@ -124,7 +127,7 @@
               </button>
               <button id="open-signin-banner-btn" class="pill-btn outline-btn" type="button">
                 <span class="material-symbols-rounded icon-sm">login</span>
-                <span data-i18n="btn_switch_profile">Profile / Login</span>
+                <span id="hero-login-btn-text" data-i18n="btn_switch_profile">Profile / Login</span>
               </button>
             </div>
           </div>
@@ -215,11 +218,15 @@
         <div class="profile-card">
           <div class="profile-hero">
             <div class="profile-avatar-lg" id="prof-avatar-box">
-              <span id="prof-avatar" class="av-render">🧑‍🎓</span>
+              <span id="prof-avatar" class="av-render" data-av-kind="emoji1">🧑‍🎓</span>
             </div>
             <div class="profile-hero-text">
-              <h2 id="prof-name">Guest Learner</h2>
+              <div class="prof-name-row">
+                <h2 id="prof-name">Guest Learner</h2>
+                <span id="prof-admin-badge" class="admin-inline-badge hidden">🛡️ Teacher Admin</span>
+              </div>
               <p class="muted" id="prof-meta">Batch: 10th A • Demo Mode</p>
+              <p class="prof-email-line hidden" id="prof-email-line"></p>
             </div>
           </div>
 
@@ -232,12 +239,18 @@
           <div class="profile-actions">
             <button id="edit-profile-btn" class="pill-btn primary-btn" type="button">
               <span class="material-symbols-rounded icon-sm">edit</span>
-              <span data-i18n="btn_edit_profile">Edit Profile / Google Login</span>
+              <span data-i18n="btn_edit_profile">Edit Profile / Avatar</span>
             </button>
             <button id="logout-btn" class="pill-btn outline-btn hidden" type="button">
               <span class="material-symbols-rounded icon-sm">logout</span>
               <span data-i18n="btn_sign_out">Sign Out</span>
             </button>
+          </div>
+
+          <!-- Private Account UID helper (visible only when signed into Google) -->
+          <div id="uid-helper-box" class="uid-helper hidden">
+            <span>Account ID: <code id="prof-uid-code"></code></span>
+            <button id="copy-uid-btn" class="choice-chip" type="button" style="padding:4px 10px; font-size:0.78rem">Copy UID</button>
           </div>
         </div>
 
@@ -287,12 +300,21 @@
         </button>
       </div>
 
-      <!-- Google Login Block -->
+      <!-- Google Login Block (Switches dynamically to Signed-In Account Card!) -->
       <div id="google-auth-block" class="auth-provider-box">
         <button id="google-signin-btn" class="pill-btn google-btn full-width" type="button">
           <span class="g-dot">G</span>
           <span data-i18n="btn_google_signin">Continue with Google</span>
         </button>
+
+        <div id="signed-in-account-card" class="signed-in-card hidden">
+          <div class="signed-in-info">
+            <span class="signed-in-badge">✓ Google Connected</span>
+            <strong id="modal-account-email"></strong>
+          </div>
+          <button id="modal-switch-account-btn" class="choice-chip" type="button">Switch</button>
+        </div>
+
         <p id="firebase-status-note" class="tiny-note"></p>
       </div>
 
@@ -317,14 +339,14 @@
           <span data-i18n="lbl_avatar">Custom Avatar (Any 1–2 Emojis OR 1–3 English Letters)</span>
           <div class="custom-avatar-row">
             <div class="avatar-preview-badge" id="avatar-preview-box" aria-hidden="true">
-              <span id="avatar-preview-val" class="av-render">🧑‍🎓</span>
+              <span id="avatar-preview-val" class="av-render" data-av-kind="emoji1">🧑‍🎓</span>
             </div>
             <div class="custom-avatar-input-col">
-              <input id="input-avatar" type="text" maxlength="14" placeholder="e.g. 🚀⚡ or ARV" value="🧑‍🎓" autocomplete="off" />
-              <span id="avatar-hint" class="avatar-hint" data-i18n="avatar_hint_ok">Type any 1–2 emojis or up to 3 letters (A–Z / 0–9).</span>
+              <input id="input-avatar" type="text" maxlength="24" placeholder="e.g. 🚀⚡ or ARV" value="🧑‍🎓" autocomplete="off" />
+              <span id="avatar-hint" class="avatar-hint" data-i18n="avatar_hint_ok">Type any 1–2 emojis or up to 3 English letters/digits.</span>
             </div>
           </div>
-          <div class="avatar-quick-row" id="avatar-quick-row" aria-label="Quick Emoji Suggestions">
+          <div class="avatar-quick-row" id="avatar-quick-row" aria-label="Quick Avatar Suggestions">
             <button type="button" class="av-quick" data-av="🧑‍🎓">🧑‍🎓</button>
             <button type="button" class="av-quick" data-av="🚀">🚀</button>
             <button type="button" class="av-quick" data-av="🔥⚡">🔥⚡</button>
@@ -344,7 +366,7 @@
           </div>
         </div>
 
-        <button type="submit" class="pill-btn primary-btn full-width">
+        <button id="save-profile-submit-btn" type="submit" class="pill-btn primary-btn full-width">
           <span class="material-symbols-rounded icon-sm">check_circle</span>
           <span data-i18n="btn_save_start">Save & Start Journey</span>
         </button>
@@ -386,13 +408,31 @@
 
         <div class="board-box" style="margin-bottom:0">
           <div class="board-label" data-i18n="preview_label">Live Text Preview</div>
-          <p data-i18n="preview_sample">Primary Key uniquely identifies each record in a table and cannot be NULL.</p>
+          <p data-i18n="preview_sample">Primary Key uniquely identifies each record in a table and cannot contain NULL values.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: INTERACTIVE QUEST PLAYER (Hook + Board Box + Timed Own Words + PYQ Quiz) -->
+  <!-- MODAL 3: TEACHER ADMIN QUICK CONSOLE (Live Monitor Preview — No 404!) -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="admin-modal-title">🛡️ Teacher Admin Console</h2>
+          <p class="muted">Verified via private Firestore <code>admins/{uid}</code> — your email is never exposed on GitHub.</p>
+        </div>
+        <button class="icon-btn modal-close" data-close="admin-modal" type="button" aria-label="Close Admin Console">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div id="admin-modal-body" class="form-stack">
+        <p class="muted">Loading student roster...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: INTERACTIVE QUEST PLAYER (Hook + Board Box + Timed Own Words + PYQ Quiz) -->
   <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
