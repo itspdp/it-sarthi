@@ -1,6 +1,7 @@
 // ================================================================
 // WORLD 3: DATA VAULT — DBMS & LIBREOFFICE BASE (12 MARKS)
 // Contains 4 Complete Interactive Quests + Safe Client-Side SQL Engine
+// Audited & Hardened Build
 // ================================================================
 
 export const WORLD3_META = {
@@ -46,9 +47,9 @@ export const WORLD3_META = {
 };
 
 // ================================================================
-// SAFE CLIENT-SIDE SQL ENGINE (Safe Parser, Zero Dynamic Code Execution, CBSE IT 402 Subset)
-// Supports: SELECT, *, columns, arithmetic (+/-/*), WHERE (=, !=, <>, >, <, >=, <=, AND, OR),
-//           ORDER BY col [ASC|DESC], UPDATE ... SET ... [WHERE ...], DELETE FROM ... [WHERE ...]
+// SAFE CLIENT-SIDE SQL ENGINE (Safe Parser, Zero Dynamic Execution)
+// Supports multi-line SQL: SELECT, *, columns, math (+/-/*), WHERE (=, !=, <>, >, <, >=, <=, AND, OR),
+//                          ORDER BY col [ASC|DESC], UPDATE ... SET ... [WHERE ...], DELETE FROM ... [WHERE ...]
 // ================================================================
 const INITIAL_STUDENTS_TABLE = [
   { Roll_No: 101, Name: "Aarav", House: "GREEN", IT_Marks: 92, Attendance: 95 },
@@ -141,7 +142,13 @@ function evalExpression(row, expr) {
 }
 
 export function runSQL(rawQuery, tableRows) {
-  const sql = String(rawQuery || "").trim().replace(/;+\s*$/, "").trim();
+  // Normalize newlines & tabs to single spaces so multi-line SQL works smoothly
+  const sql = String(rawQuery || "")
+    .replace(/[\r\n\t]+/g, " ")
+    .trim()
+    .replace(/;+\s*$/, "")
+    .trim();
+
   if (!sql) {
     return { ok: false, error: "Type a SQL command first! Example: SELECT * FROM STUDENTS;" };
   }
@@ -422,7 +429,11 @@ const NODE2_SQL = {
         hi_en: "Sirf Name aur IT_Marks dikhao un students ke jinke IT_Marks > 85 hain."
       },
       hint: "SELECT Name, IT_Marks FROM STUDENTS WHERE IT_Marks > 85;",
-      check: (res) => res.ok && res.type === "SELECT" && res.columns.length === 2 && res.columns[0] === "Name" && res.columns[1] === "IT_Marks" && res.rows.length >= 3 && res.rows.every((r) => r.IT_Marks > 85)
+      check: (res) => {
+        if (!res.ok || res.type !== "SELECT" || res.columns.length !== 2) return false;
+        const colSet = new Set(res.columns);
+        return colSet.has("Name") && colSet.has("IT_Marks") && res.rows.length >= 3 && res.rows.every((r) => Number(r.IT_Marks) > 85);
+      }
     },
     {
       id: "m3",
@@ -780,7 +791,7 @@ const NODE4_BOSS = {
 };
 
 // ================================================================
-// UNIFIED WORLD 3 INTERACTIVE RUNNER
+// UNIFIED WORLD 3 INTERACTIVE RUNNER (HARDENED AGAINST RE-RENDERS)
 // ================================================================
 const PEEK_DURATION_SEC = 5;
 
@@ -837,16 +848,19 @@ export function createWorld3Runner(nodeId, ctx) {
     sqlTable: cloneStudentsTable(),
     sqlMissionIdx: 0,
     sqlCompletedMissions: new Set(),
-    sqlInput: "SELECT * FROM STUDENTS WHERE House = 'GREEN';",
+    sqlInput: "SELECT * FROM STUDENTS;",
     sqlLastResult: null,
     sqlShowHint: false,
     gameIdx: 0,
     gameScore: 0,
     gameAnswered: false,
+    gameSelectedIdx: null,
     qIndex: 0,
     score: 0,
     combo: 0,
     answered: false,
+    selectedOpt: null,
+    submitting: false,
     bossHp: 100,
     earnedXp: 0
   };
@@ -858,6 +872,7 @@ export function createWorld3Runner(nodeId, ctx) {
     return ["Boss Battle (8 PYQs)"];
   }
 
+  // ---- Reusable Timed Anti-Cheat Recall Step (Safe Across Mid-Peek Language Switches!) ----
   function renderRecallStep(body, questObj, nextStepNum) {
     const peekBtnLabel = state.peekUsed
       ? (i18n.get() === "en" ? "👀 Peek Used (0 left)" : "👀 Peek Khatam (0 left)")
@@ -909,11 +924,14 @@ export function createWorld3Runner(nodeId, ctx) {
     });
 
     const scanKeywords = () => {
-      const val = textarea.value.toLowerCase();
+      const liveTextarea = body.querySelector("#recall-input");
+      if (!liveTextarea) return;
+      const val = liveTextarea.value.toLowerCase();
       let hits = 0;
       questObj.keywords.forEach((kw, idx) => {
         const matched = kw.match.some((m) => val.includes(m));
         const pill = body.querySelector(`[data-kw="${idx}"]`);
+        if (!pill) return;
         if (matched) {
           hits++;
           if (!pill.classList.contains("hit")) fx.tap();
@@ -925,12 +943,13 @@ export function createWorld3Runner(nodeId, ctx) {
         }
       });
       state.recallHits = hits;
-      state.recallText = textarea.value;
+      state.recallText = liveTextarea.value;
     };
 
     textarea.addEventListener("input", scanKeywords);
     scanKeywords();
 
+    // Always query live DOM elements inside body so mid-peek re-renders never detach refs
     const endPeek = () => {
       clearPeekTimer();
       state.peekActive = false;
@@ -938,16 +957,39 @@ export function createWorld3Runner(nodeId, ctx) {
       const panel = body.querySelector("#peek-panel");
       const wrap = body.querySelector("#textarea-wrap");
       const overlay = body.querySelector("#textarea-lock-overlay");
+      const liveTextarea = body.querySelector("#recall-input");
       const submitBtn = body.querySelector("#recall-submit-btn");
       if (panel) panel.classList.add("hidden");
       if (wrap) wrap.classList.remove("locked");
       if (overlay) overlay.classList.add("hidden");
-      if (textarea) {
-        textarea.disabled = false;
-        textarea.focus();
+      if (liveTextarea) {
+        liveTextarea.disabled = false;
+        liveTextarea.focus();
       }
       if (submitBtn) submitBtn.disabled = false;
     };
+
+    const startOrResumePeekTicker = () => {
+      clearPeekTimer();
+      peekTimer = setInterval(() => {
+        state.peekLeft--;
+        if (state.peekLeft <= 0) {
+          fx.tap();
+          endPeek();
+          return;
+        }
+        fx.tick();
+        const sEl = body.querySelector("#peek-secs");
+        const fEl = body.querySelector("#peek-timer-fill");
+        if (sEl) sEl.textContent = String(state.peekLeft);
+        if (fEl) fEl.style.width = `${((state.peekLeft - 1) / PEEK_DURATION_SEC) * 100}%`;
+      }, 1000);
+    };
+
+    // If language was toggled mid-peek, re-attach ticker to the fresh DOM seamlessly
+    if (state.peekActive && state.peekLeft > 0) {
+      startOrResumePeekTicker();
+    }
 
     body.querySelector("#peek-hide-early").addEventListener("click", () => {
       fx.tap();
@@ -968,7 +1010,8 @@ export function createWorld3Runner(nodeId, ctx) {
       body.querySelector("#peek-panel").classList.remove("hidden");
       body.querySelector("#textarea-wrap").classList.add("locked");
       body.querySelector("#textarea-lock-overlay").classList.remove("hidden");
-      textarea.disabled = true;
+      const liveTextarea = body.querySelector("#recall-input");
+      if (liveTextarea) liveTextarea.disabled = true;
       body.querySelector("#recall-submit-btn").disabled = true;
 
       const secsEl = body.querySelector("#peek-secs");
@@ -977,28 +1020,18 @@ export function createWorld3Runner(nodeId, ctx) {
       fillEl.style.width = "100%";
 
       requestAnimationFrame(() => {
-        fillEl.style.width = `${((PEEK_DURATION_SEC - 1) / PEEK_DURATION_SEC) * 100}%`;
+        const f = body.querySelector("#peek-timer-fill");
+        if (f) f.style.width = `${((PEEK_DURATION_SEC - 1) / PEEK_DURATION_SEC) * 100}%`;
       });
 
-      clearPeekTimer();
-      peekTimer = setInterval(() => {
-        state.peekLeft--;
-        if (state.peekLeft <= 0) {
-          fx.tap();
-          endPeek();
-          return;
-        }
-        fx.tick();
-        const sEl = body.querySelector("#peek-secs");
-        const fEl = body.querySelector("#peek-timer-fill");
-        if (sEl) sEl.textContent = String(state.peekLeft);
-        if (fEl) fEl.style.width = `${((state.peekLeft - 1) / PEEK_DURATION_SEC) * 100}%`;
-      }, 1000);
+      startOrResumePeekTicker();
     });
 
     body.querySelector("#recall-submit-btn").addEventListener("click", () => {
       if (state.peekActive) return;
-      if (textarea.value.trim().length < 18) {
+      const liveTextarea = body.querySelector("#recall-input");
+      const val = liveTextarea ? liveTextarea.value.trim() : "";
+      if (val.length < 18) {
         fx.wrong();
         fx.toast(i18n.get() === "en" ? "Write at least 1–2 proper sentences first!" : "Kam se kam 1–2 lines toh likho!");
         return;
@@ -1010,45 +1043,54 @@ export function createWorld3Runner(nodeId, ctx) {
     });
   }
 
+  // ---- Reusable PYQ Step (Safe Against Mid-Question Language Switch & Double-Tap) ----
   function renderQuizStep(body, questions, isBoss, finishCb) {
     const qObj = questions[state.qIndex];
+    const isAnswered = state.answered;
+    const chosenIdx = state.selectedOpt;
+
     const bossHudHtml = isBoss
       ? `
         <div class="boss-hud">
           <div class="boss-top-row">
             <div class="boss-title-wrap">
-              <div class="boss-avatar">${state.bossHp <= 25 ? "😵" : "👾"}</div>
+              <div id="boss-avatar" class="boss-avatar">${state.bossHp <= 25 ? "😵" : "👾"}</div>
               <div>
                 <h3 style="color:#fff">${i18n.pick(NODE4_BOSS.bossName)}</h3>
-                <span style="font-size:0.78rem; color:#C7D2FE">HP: ${state.bossHp}%</span>
+                <span id="boss-hp-text" style="font-size:0.78rem; color:#C7D2FE">HP: ${state.bossHp}%</span>
               </div>
             </div>
-            <span class="mission-badge" style="background:rgba(255,255,255,0.18); color:#fff">🔥 Combo x${state.combo}</span>
+            <span id="boss-combo-pill" class="mission-badge" style="background:rgba(255,255,255,0.18); color:#fff">🔥 Combo x${state.combo}</span>
           </div>
           <div class="boss-hp-track">
             <div class="boss-hp-fill" style="width:${state.bossHp}%"></div>
           </div>
           <div class="boss-stats-row">
             <span>Q ${state.qIndex + 1} / ${questions.length}</span>
-            <span>Score: ${state.score} / ${questions.length}</span>
+            <span id="boss-score-text">Score: ${state.score} / ${questions.length}</span>
           </div>
         </div>
       `
       : "";
+
+    const optionsHtml = qObj.options.map((opt, idx) => {
+      let cls = "opt-btn";
+      if (isAnswered) {
+        if (idx === qObj.ans) cls += " correct";
+        else if (idx === chosenIdx) cls += " wrong";
+      }
+      return `<button class="${cls}" data-opt="${idx}" type="button" ${isAnswered ? "disabled" : ""}>${String.fromCharCode(65 + idx)}. ${i18n.pick(opt)}</button>`;
+    }).join("");
 
     body.innerHTML = `
       ${bossHudHtml}
       <div class="quiz-q-card">
         <span class="pyq-tag">${qObj.pyq} • Q${state.qIndex + 1}/${questions.length}</span>
         <h3>${i18n.pick(qObj.q)}</h3>
-        <div class="options-stack" id="quiz-options">
-          ${qObj.options.map((opt, idx) => `
-            <button class="opt-btn" data-opt="${idx}" type="button">${String.fromCharCode(65 + idx)}. ${i18n.pick(opt)}</button>
-          `).join("")}
-        </div>
-        <div id="quiz-explain" class="explain-box hidden"></div>
+        <div class="options-stack" id="quiz-options">${optionsHtml}</div>
+        <div id="quiz-explain" class="explain-box ${isAnswered ? "" : "hidden"}">${isAnswered ? escapeHtml(i18n.pick(qObj.explain)) : ""}</div>
       </div>
-      <button id="quiz-next-btn" class="pill-btn primary-btn full-width hidden" type="button">
+      <button id="quiz-next-btn" class="pill-btn primary-btn full-width ${isAnswered ? "" : "hidden"}" type="button" ${state.submitting ? "disabled" : ""}>
         ${state.qIndex < questions.length - 1
           ? (i18n.get() === "en" ? "Next Question →" : "Agla Sawaal →")
           : (i18n.get() === "en" ? "Finish & Claim XP 🏆" : "Finish Karo & XP Lo 🏆")}
@@ -1061,12 +1103,16 @@ export function createWorld3Runner(nodeId, ctx) {
         if (state.answered) return;
         state.answered = true;
         const chosen = Number(btn.dataset.opt);
+        state.selectedOpt = chosen;
         opts.forEach((b) => (b.disabled = true));
 
         if (chosen === qObj.ans) {
           state.score++;
           state.combo++;
-          if (isBoss) state.bossHp = Math.max(0, Math.round(state.bossHp - 100 / questions.length));
+          if (isBoss) {
+            // Exact formula so 8/8 hits 0% HP with zero rounding drift
+            state.bossHp = Math.max(0, Math.round(100 * (1 - state.score / questions.length)));
+          }
           btn.classList.add("correct");
           fx.correct(state.combo);
         } else {
@@ -1078,7 +1124,15 @@ export function createWorld3Runner(nodeId, ctx) {
 
         if (isBoss) {
           const hpFill = body.querySelector(".boss-hp-fill");
+          const hpText = body.querySelector("#boss-hp-text");
+          const bossAv = body.querySelector("#boss-avatar");
+          const comboPill = body.querySelector("#boss-combo-pill");
+          const scoreText = body.querySelector("#boss-score-text");
           if (hpFill) hpFill.style.width = `${state.bossHp}%`;
+          if (hpText) hpText.textContent = `HP: ${state.bossHp}%`;
+          if (bossAv) bossAv.textContent = state.bossHp <= 25 ? "😵" : "👾";
+          if (comboPill) comboPill.textContent = `🔥 Combo x${state.combo}`;
+          if (scoreText) scoreText.textContent = `Score: ${state.score} / ${questions.length}`;
         }
 
         const exp = body.querySelector("#quiz-explain");
@@ -1088,14 +1142,23 @@ export function createWorld3Runner(nodeId, ctx) {
       });
     });
 
-    body.querySelector("#quiz-next-btn").addEventListener("click", () => {
+    body.querySelector("#quiz-next-btn").addEventListener("click", async () => {
+      if (state.submitting) return;
       fx.tap();
-      state.answered = false;
       if (state.qIndex < questions.length - 1) {
+        state.answered = false;
+        state.selectedOpt = null;
         state.qIndex++;
         render(body);
       } else {
-        finishCb();
+        state.submitting = true;
+        const nextBtn = body.querySelector("#quiz-next-btn");
+        if (nextBtn) nextBtn.disabled = true;
+        try {
+          await finishCb();
+        } finally {
+          state.submitting = false;
+        }
       }
     });
   }
@@ -1308,14 +1371,26 @@ export function createWorld3Runner(nodeId, ctx) {
     });
   }
 
+  // ---- Node 3 Match Game (Safe Against Mid-Card Language Toggle!) ----
   function renderMatchGame(body) {
     const cards = NODE3_REL.gameCards;
     const card = cards[state.gameIdx];
+    const isAnswered = state.gameAnswered;
+    const chosenIdx = state.gameSelectedIdx;
+
+    const bucketsHtml = card.buckets.map((b, idx) => {
+      let cls = "bucket-btn";
+      if (isAnswered) {
+        if (idx === card.ans) cls += " correct";
+        else if (idx === chosenIdx) cls += " wrong";
+      }
+      return `<button type="button" class="${cls}" data-b-idx="${idx}" ${isAnswered ? "disabled" : ""}>${escapeHtml(b)}</button>`;
+    }).join("");
 
     body.innerHTML = `
       <div class="lab-header-row">
         <span class="mission-badge">🎮 Card ${state.gameIdx + 1} / ${cards.length}</span>
-        <span class="marks-pill">Score: ${state.gameScore} / ${cards.length}</span>
+        <span id="game-score-pill" class="marks-pill">Score: ${state.gameScore} / ${cards.length}</span>
       </div>
 
       <div class="game-prompt-card">
@@ -1326,15 +1401,11 @@ export function createWorld3Runner(nodeId, ctx) {
         </p>
       </div>
 
-      <div class="game-buckets-grid">
-        ${card.buckets.map((b, idx) => `
-          <button type="button" class="bucket-btn" data-b-idx="${idx}">${escapeHtml(b)}</button>
-        `).join("")}
-      </div>
+      <div class="game-buckets-grid">${bucketsHtml}</div>
 
-      <div id="game-feedback" class="explain-box hidden"></div>
+      <div id="game-feedback" class="explain-box ${isAnswered ? "" : "hidden"}">${isAnswered ? escapeHtml(i18n.pick(card.why)) : ""}</div>
 
-      <button id="game-next-btn" class="pill-btn primary-btn full-width hidden" style="margin-top:12px" type="button">
+      <button id="game-next-btn" class="pill-btn primary-btn full-width ${isAnswered ? "" : "hidden"}" style="margin-top:12px" type="button">
         ${state.gameIdx < cards.length - 1
           ? (i18n.get() === "en" ? "Next Card →" : "Agla Card →")
           : (i18n.get() === "en" ? "Continue to Own Words Recall →" : "Own Words par Jao →")}
@@ -1347,6 +1418,7 @@ export function createWorld3Runner(nodeId, ctx) {
         if (state.gameAnswered) return;
         state.gameAnswered = true;
         const chosen = Number(btn.dataset.bIdx);
+        state.gameSelectedIdx = chosen;
         btns.forEach((b) => (b.disabled = true));
 
         if (chosen === card.ans) {
@@ -1359,6 +1431,9 @@ export function createWorld3Runner(nodeId, ctx) {
           fx.wrong();
         }
 
+        const sp = body.querySelector("#game-score-pill");
+        if (sp) sp.textContent = `Score: ${state.gameScore} / ${cards.length}`;
+
         const fb = body.querySelector("#game-feedback");
         fb.textContent = i18n.pick(card.why);
         fb.classList.remove("hidden");
@@ -1369,6 +1444,7 @@ export function createWorld3Runner(nodeId, ctx) {
     body.querySelector("#game-next-btn").addEventListener("click", () => {
       fx.tap();
       state.gameAnswered = false;
+      state.gameSelectedIdx = null;
       if (state.gameIdx < cards.length - 1) {
         state.gameIdx++;
         render(body);

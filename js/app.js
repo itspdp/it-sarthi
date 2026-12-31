@@ -112,6 +112,7 @@ const BADGES = [
 let user = null;
 let lbFilter = DEFAULT_BATCH;
 let activeRunner = null;
+let isSigningInWithPopup = false;
 
 function splitGraphemes(str) {
   if (typeof Intl !== "undefined" && Intl.Segmenter) {
@@ -196,6 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   backend.init(
     (loadedUser, isLive) => {
+      if (isSigningInWithPopup) return;
       const modePill = document.getElementById("mode-pill");
       modePill.textContent = isLive
         ? "Class 10 • Code 402 • Live Cloud"
@@ -345,19 +347,33 @@ async function handleQuestCompletion(payload) {
   user.badges = Array.from(badges);
 
   if (payload.recall) {
-    user.recalls = [
-      {
-        nodeId: payload.recall.nodeId,
-        topic: payload.recall.topic,
-        text: payload.recall.text,
-        hits: payload.recall.hits,
-        total: payload.recall.total,
-        usedPeek: Boolean(payload.recall.usedPeek),
-        teacherGrade: null,
-        createdAt: Date.now()
-      },
-      ...(user.recalls || []).filter((r) => r.nodeId !== payload.recall.nodeId)
-    ];
+    const existingRecall = (user.recalls || []).find((r) => r.nodeId === payload.recall.nodeId);
+    // Never wipe an already-published teacher grade when a student replays a quest for revision
+    if (existingRecall && existingRecall.teacherGrade) {
+      user.recalls = [
+        {
+          ...existingRecall,
+          latestPracticeText: payload.recall.text,
+          latestPracticeAt: Date.now()
+        },
+        ...(user.recalls || []).filter((r) => r.nodeId !== payload.recall.nodeId)
+      ];
+    } else {
+      user.recalls = [
+        {
+          nodeId: payload.recall.nodeId,
+          topic: payload.recall.topic,
+          text: payload.recall.text,
+          hits: payload.recall.hits,
+          total: payload.recall.total,
+          usedPeek: Boolean(payload.recall.usedPeek),
+          teacherGrade: null,
+          teacherRemark: null,
+          createdAt: Date.now()
+        },
+        ...(user.recalls || []).filter((r) => r.nodeId !== payload.recall.nodeId)
+      ];
+    }
   }
 
   try {
@@ -465,7 +481,10 @@ function renderAll() {
   renderWorlds();
   renderBadges();
   renderRecalls();
-  renderLeaderboard();
+  const lbTab = document.getElementById("tab-leaderboard");
+  if (lbTab && lbTab.classList.contains("active")) {
+    renderLeaderboard();
+  }
 }
 
 function syncAuthModalAccountState() {
@@ -591,6 +610,7 @@ function renderRecalls() {
         <span class="recall-grade-pill">${r.teacherGrade ? `Teacher: ${escapeHtml(r.teacherGrade)}` : `Keywords: ${r.hits}/${r.total} • Pending Grade`}</span>
       </div>
       <p style="font-size:0.94rem">${escapeHtml(r.text)}</p>
+      ${r.teacherRemark ? `<p class="muted" style="margin-top:6px; font-size:0.84rem"><b>Teacher Remark:</b> ${escapeHtml(r.teacherRemark)}</p>` : ""}
     </div>
   `).join("");
 }
@@ -789,6 +809,18 @@ function wireEvents() {
     });
   });
 
+  ["settings-modal", "admin-modal"].forEach((modalId) => {
+    const backdrop = document.getElementById(modalId);
+    if (backdrop) {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          fx.tap();
+          backdrop.classList.add("hidden");
+        }
+      });
+    }
+  });
+
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     ["auth-modal", "settings-modal", "admin-modal"].forEach((id) => {
@@ -844,6 +876,7 @@ function wireEvents() {
 
   const handleGoogleSignIn = async () => {
     fx.tap();
+    isSigningInWithPopup = true;
     try {
       const signedUser = await backend.signInWithGoogle();
       user = signedUser;
@@ -869,6 +902,8 @@ function wireEvents() {
         fx.wrong();
         fx.toast(friendlyFirebaseError(err));
       }
+    } finally {
+      isSigningInWithPopup = false;
     }
   };
 
