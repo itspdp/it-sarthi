@@ -3,16 +3,16 @@
 // Edit ONLY the ADMIN_EMAIL and firebaseConfig block below
 // (in Notepad++ or directly in GitHub's web editor).
 // ================================================================
-export const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@gmail.com";
+export const ADMIN_EMAIL = "andronoobystudy@gmail.com";
 export const DEFAULT_BATCH = "10th A";
 
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyBgMWf2YisrwJeiRfyK60Pu4JKdsw77ZSo",
+  authDomain: "it-sarthi.firebaseapp.com",
+  projectId: "it-sarthi",
+  storageBucket: "it-sarthi.firebasestorage.app",
+  messagingSenderId: "991727178457",
+  appId: "1:991727178457:web:30ab3fbfaf261afc6a24c8"
 };
 
 const isConfigured = !firebaseConfig.apiKey.startsWith("PASTE_");
