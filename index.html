@@ -14,6 +14,7 @@
 
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/labs.css" />
 </head>
 <body>
   <!-- Confetti Canvas -->
@@ -57,7 +58,7 @@
         <span class="xp-chip">⚡ <b id="hdr-xp">0</b> XP</span>
       </div>
 
-      <!-- Admin Quick Console Button (Shown ONLY when Firestore admins/{uid} matches) -->
+      <!-- Admin Quick Console Button (Verified privately via Firestore admins/{uid}) -->
       <button id="admin-open-btn" type="button" class="pill-btn admin-btn compact-pill hidden">
         <span class="material-symbols-rounded icon-sm">shield_person</span>
         <span class="hide-xs">Admin</span>
@@ -101,13 +102,11 @@
 
       <!-- TAB 1: JOURNEY MAP -->
       <section id="tab-journey" class="tab-view active">
-        <!-- Mobile Compact Stats Strip -->
         <div class="mobile-stats-strip">
           <span class="streak-chip">🔥 <b id="mob-streak">0</b> <span data-i18n="stat_streak_short">Day Streak</span></span>
           <span class="xp-chip">⚡ <b id="mob-xp">0</b> XP</span>
         </div>
 
-        <!-- Hero Banner: Greeting + Exam Countdown + Readiness -->
         <div class="hero-card">
           <div class="hero-left">
             <div class="hero-tag-row">
@@ -123,7 +122,7 @@
             <div class="hero-actions">
               <button id="continue-quest-btn" class="pill-btn primary-btn" type="button">
                 <span class="material-symbols-rounded icon-sm">play_arrow</span>
-                <span data-i18n="btn_start_quest">Play Starter Quest</span>
+                <span id="continue-quest-label" data-i18n="btn_start_quest">Play Next Quest</span>
               </button>
               <button id="open-signin-banner-btn" class="pill-btn outline-btn" type="button">
                 <span class="material-symbols-rounded icon-sm">login</span>
@@ -153,13 +152,11 @@
           </div>
         </div>
 
-        <!-- World Section Heading -->
         <div class="section-head">
           <h3 data-i18n="journey_map_title">Your 2026–27 Syllabus Journey</h3>
           <span class="marks-pill" data-i18n="marks_split">50 Theory + 50 Practical</span>
         </div>
 
-        <!-- Dynamic Worlds Container -->
         <div id="worlds-container" class="worlds-grid"></div>
       </section>
 
@@ -169,16 +166,16 @@
           <div class="banner-badge">🏆 <span data-i18n="weekly_badge">WEEK 1 • LIVE</span></div>
           <h2 data-i18n="weekly_title">Weekly Speed Challenge</h2>
           <p data-i18n="weekly_desc">
-            Beat mixed CBSE PYQs (SQL + Calc Formulas + Safety) for +150 Bonus XP and the Weekly Crown!
+            Beat mixed CBSE PYQs (SQL + Keys + Base Objects) for Bonus XP and the Weekly Crown!
           </p>
           <div class="weekly-meta">
-            <span>⏱️ 10 Mins</span>
-            <span>⚡ +150 XP Bonus</span>
+            <span>⚔️ 8 CBSE PYQs</span>
+            <span>⚡ +120 XP Bonus</span>
             <span>🎯 2027 Board Pattern</span>
           </div>
           <button id="play-weekly-preview-btn" class="pill-btn primary-btn" type="button">
             <span class="material-symbols-rounded icon-sm">bolt</span>
-            <span data-i18n="btn_try_warmup">Play Warm-Up Round</span>
+            <span data-i18n="btn_try_warmup">Play DBMS Boss Battle</span>
           </button>
         </div>
 
@@ -247,14 +244,12 @@
             </button>
           </div>
 
-          <!-- Private Account UID helper (visible only when signed into Google) -->
           <div id="uid-helper-box" class="uid-helper hidden">
             <span>Account ID: <code id="prof-uid-code"></code></span>
             <button id="copy-uid-btn" class="choice-chip" type="button" style="padding:4px 10px; font-size:0.78rem">Copy UID</button>
           </div>
         </div>
 
-        <!-- Inline Display & Accessibility Settings -->
         <div class="info-card">
           <h3 data-i18n="settings_title">Display & Reading Settings</h3>
           <p class="muted" style="margin:6px 0 14px" data-i18n="settings_sub">
@@ -300,7 +295,6 @@
         </button>
       </div>
 
-      <!-- Google Login Block (Switches dynamically to Signed-In Account Card!) -->
       <div id="google-auth-block" class="auth-provider-box">
         <button id="google-signin-btn" class="pill-btn google-btn full-width" type="button">
           <span class="g-dot">G</span>
@@ -318,7 +312,6 @@
         <p id="firebase-status-note" class="tiny-note"></p>
       </div>
 
-      <!-- Student Profile Form -->
       <form id="profile-form" class="form-stack">
         <label class="field-label">
           <span data-i18n="lbl_display_name">Your Display Name (Shown on Leaderboard)</span>
@@ -334,7 +327,6 @@
           <input id="input-batch" type="hidden" value="10th A" />
         </div>
 
-        <!-- Flexible Custom Avatar Picker (1–2 Any Emojis OR 1–3 English Letters) -->
         <div class="field-label">
           <span data-i18n="lbl_avatar">Custom Avatar (Any 1–2 Emojis OR 1–3 English Letters)</span>
           <div class="custom-avatar-row">
@@ -414,7 +406,7 @@
     </div>
   </div>
 
-  <!-- MODAL 3: TEACHER ADMIN QUICK CONSOLE (Live Monitor Preview — No 404!) -->
+  <!-- MODAL 3: TEACHER ADMIN QUICK CONSOLE -->
   <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
     <div class="modal-sheet modal-lg">
       <div class="modal-header">
@@ -432,17 +424,13 @@
     </div>
   </div>
 
-  <!-- MODAL 4: INTERACTIVE QUEST PLAYER (Hook + Board Box + Timed Own Words + PYQ Quiz) -->
+  <!-- MODAL 4: INTERACTIVE QUEST & LAB PLAYER -->
   <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-sheet modal-lg">
+    <div class="modal-sheet modal-lab">
       <div class="modal-header">
         <div class="quest-top-meta">
           <span class="quest-world-pill" id="quest-world-pill">World 3 • DBMS</span>
-          <div class="quest-steps-bar">
-            <span class="q-step active" data-step="1">1. Concept</span>
-            <span class="q-step" data-step="2">2. Own Words</span>
-            <span class="q-step" data-step="3">3. PYQ Check</span>
-          </div>
+          <div class="quest-steps-bar" id="quest-steps-bar"></div>
         </div>
         <button class="icon-btn modal-close" data-close="quest-modal" type="button" aria-label="Close Quest">
           <span class="material-symbols-rounded">close</span>

@@ -1,40 +1,12 @@
 import { fx } from "./fx.js";
 import { i18n } from "./i18n.js";
 import { backend, DEFAULT_BATCH } from "./firebase-config.js";
+import { WORLD3_META, createWorld3Runner } from "./labs/world3-dbms.js";
 
 const FONT_STORAGE_KEY = "itsarthi_font_size";
-const PEEK_DURATION_SEC = 5;
 
 const WORLDS = [
-  {
-    id: "w3",
-    icon: "🗄️",
-    accent: "var(--w3-accent)",
-    bg: "var(--w3-bg)",
-    marks: "12 Marks",
-    title: { en: "World 3: Data Vault (DBMS)", hi_en: "World 3: Data Vault (DBMS • High Marks)" },
-    unit: { en: "Unit 3 • LibreOffice Base & SQL", hi_en: "Unit 3 • LibreOffice Base, Keys & SQL" },
-    nodes: [
-      {
-        id: "w3_keys",
-        status: "playable",
-        title: { en: "Primary Key & Foreign Key", hi_en: "Primary Key & Foreign Key (Starter Quest)" },
-        sub: { en: "Relatable Hook • Own Words • 3 PYQs", hi_en: "Insta Analogy • Own Words • 3 Board PYQs" }
-      },
-      {
-        id: "w3_sql",
-        status: "soon",
-        title: { en: "Interactive SQL Sandbox", hi_en: "Interactive SQL Sandbox (SELECT / WHERE)" },
-        sub: { en: "Shipping in Sprint 2", hi_en: "Sprint 2 me Unlock hoga" }
-      },
-      {
-        id: "w3_rel",
-        status: "soon",
-        title: { en: "Relationships & Referential Integrity", hi_en: "1:1, 1:M, M:M Relationships Game" },
-        sub: { en: "Shipping in Sprint 2", hi_en: "Sprint 2 me Unlock hoga" }
-      }
-    ]
-  },
+  WORLD3_META,
   {
     id: "w2",
     icon: "📊",
@@ -48,13 +20,13 @@ const WORLDS = [
         id: "w2_goalseek",
         status: "soon",
         title: { en: "Live Sheet + Goal Seek Puzzle", hi_en: "Live Mini-Sheet + Goal Seek Game" },
-        sub: { en: "Shipping in Sprint 2", hi_en: "Sprint 2 me Unlock hoga" }
+        sub: { en: "Shipping in Sprint 2B", hi_en: "Sprint 2B me Unlock hoga" }
       },
       {
         id: "w2_macros",
         status: "soon",
         title: { en: "Macros & Live Chart Visualizer", hi_en: "Macro Recorder + Live Graphs" },
-        sub: { en: "Shipping in Sprint 2", hi_en: "Sprint 2 me Unlock hoga" }
+        sub: { en: "Shipping in Sprint 2B", hi_en: "Sprint 2B me Unlock hoga" }
       }
     ]
   },
@@ -128,103 +100,19 @@ const WORLDS = [
   }
 ];
 
-const STARTER_QUEST = {
-  id: "w3_keys",
-  worldLabel: { en: "World 3 • DBMS (12 Marks)", hi_en: "World 3 • DBMS (12 Marks)" },
-  title: { en: "Primary Key vs. Foreign Key", hi_en: "Primary Key vs. Foreign Key" },
-  hook: {
-    en: "Think of Instagram: Your @username is your Primary Key—no two accounts can have the exact same @handle, and Instagram won't let you leave it blank. When your friend tags your @username in their Reel, that tag is a Foreign Key—it links their Reel table right back to your real profile!",
-    hi_en: "Instagram example socho: Aapka @username aapki Primary Key hai—do logon ka same @handle nahi ho sakta, aur ise empty bhi nahi chhod sakte. Jab aapka friend apni Reel me aapka @username tag karta hai, toh woh tag Foreign Key ban jata hai—kyunki woh us Reel ko aapki real profile se link karta hai!"
-  },
-  boardBox: {
-    en: "A Primary Key is a field (or set of fields) that uniquely identifies each record in a table. It cannot contain duplicate or NULL (empty) values. A Foreign Key is a field in one table that refers to the Primary Key of another table to establish a link/relationship between them.",
-    hi_en: "Board Exam me aise likhna: A Primary Key is a field that uniquely identifies each record (row) in a table. It cannot have duplicate or NULL values. A Foreign Key is a field in one table that links to the Primary Key of another table to create a relationship."
-  },
-  recallPrompt: {
-    en: "Card hidden! Explain Primary Key & Foreign Key in your own words (2–3 lines). You get only ONE 5-second peek (writing pauses while peeking).",
-    hi_en: "Card chhup gaya! Ab Primary Key aur Foreign Key ko apne words me 2–3 lines me likho. Sirf EK 5-second ka Quick Peek milega (aur peek ke time typing pause rahegi)."
-  },
-  keywords: [
-    { label: "Unique", match: ["unique", "alag", "different", "ek hi"] },
-    { label: "Record / Row", match: ["record", "row", "tuple", "student", "entry"] },
-    { label: "No Duplicate / NULL", match: ["duplicate", "null", "empty", "blank", "khali", "repeat", "same"] },
-    { label: "Link / Another Table", match: ["link", "relate", "relationship", "connect", "another table", "doosri table", "dusri table", "refer", "tag"] }
-  ],
-  questions: [
-    {
-      pyq: "CBSE PYQ • 1 Mark",
-      q: {
-        en: "Which constraint is strictly TRUE for a Primary Key column in LibreOffice Base?",
-        hi_en: "LibreOffice Base me Primary Key column ke liye kaun sa rule 100% TRUE hai?"
-      },
-      options: [
-        { en: "It can have NULL values but no duplicates", hi_en: "NULL values ho sakti hain par duplicate nahi" },
-        { en: "It must be unique and cannot contain NULL values", hi_en: "Har value unique honi chahiye aur NULL (khali) nahi ho sakti" },
-        { en: "A table can have 3 separate Primary Keys", hi_en: "Ek table me 3 alag Primary Keys ho sakti hain" },
-        { en: "It can only store text values", hi_en: "Isme sirf text store ho sakta hai" }
-      ],
-      ans: 1,
-      explain: {
-        en: "Spot on! A Primary Key enforces both Uniqueness (no duplicates) and NOT NULL (no empty cells), and a table can have only ONE Primary Key.",
-        hi_en: "Bilkul sahi! Primary Key me do rules compulsory hain: Unique hona chahiye (no duplicate) aur khali (NULL) nahi ho sakta."
-      }
-    },
-    {
-      pyq: "CBSE SQP Pattern • 1 Mark",
-      q: {
-        en: "In a School DB, 'Roll_No' is the Primary Key in the STUDENTS table. When 'Roll_No' appears inside the FEES table to connect both tables, what is it called in the FEES table?",
-        hi_en: "School DB me 'Roll_No' STUDENTS table ki Primary Key hai. Jab wahi 'Roll_No' FEES table me dono tables ko jodne ke liye use hota hai, toh FEES table me use kya bolenge?"
-      },
-      options: [
-        { en: "Candidate Key", hi_en: "Candidate Key" },
-        { en: "Alternate Key", hi_en: "Alternate Key" },
-        { en: "Foreign Key", hi_en: "Foreign Key" },
-        { en: "Composite Key", hi_en: "Composite Key" }
-      ],
-      ans: 2,
-      explain: {
-        en: "Correct! A field in a child table (FEES) that points to the Primary Key of a parent table (STUDENTS) is a Foreign Key.",
-        hi_en: "Awesome! Jab ek table ki Primary Key doosri table me link banane ke liye aati hai, toh wahan woh Foreign Key kehlati hai—bilkul Insta tag jaisa!"
-      }
-    },
-    {
-      pyq: "CBSE Board Favorite • 1 Mark",
-      q: {
-        en: "When two or more columns are combined together to act as a single Primary Key, it is known as a:",
-        hi_en: "Jab do ya zyada columns ko milakar ek single Primary Key banaya jata hai, toh use kya kehte hain?"
-      },
-      options: [
-        { en: "Composite Primary Key", hi_en: "Composite Primary Key" },
-        { en: "Foreign Key", hi_en: "Foreign Key" },
-        { en: "Super Link Key", hi_en: "Super Link Key" },
-        { en: "Duplicate Key", hi_en: "Duplicate Key" }
-      ],
-      ans: 0,
-      explain: {
-        en: "Yes! Combining multiple fields (like Class + Roll_No) to uniquely identify a row creates a Composite Primary Key.",
-        hi_en: "Perfect! Jaise (Class + Roll_No) ko combine karke har student ko unique pehchanna = Composite Primary Key."
-      }
-    }
-  ]
-};
-
 const BADGES = [
   { id: "first_login", icon: "🚀", name: { en: "Quest Starter", hi_en: "Quest Starter" }, desc: { en: "Set up your IT Sarthi profile", hi_en: "Apna IT Sarthi profile banaya" } },
   { id: "key_master", icon: "🔑", name: { en: "Key Master", hi_en: "Key Master" }, desc: { en: "Completed Primary & Foreign Key Quest", hi_en: "Primary & Foreign Key Quest jeeta" } },
-  { id: "own_words_pro", icon: "✍️", name: { en: "Own Words Pro", hi_en: "Own Words Pro" }, desc: { en: "Hit 3+ Board Keywords in Recall", hi_en: "Own Words me 3+ Board Keywords hit kiye" } },
-  { id: "sql_ninja", icon: "🗄️", name: { en: "SQL Ninja", hi_en: "SQL Ninja" }, desc: { en: "Master World 3 SQL Sandbox (Sprint 2)", hi_en: "World 3 SQL Sandbox complete karo" } },
-  { id: "formula_guru", icon: "📊", name: { en: "Goal Seek Guru", hi_en: "Goal Seek Guru" }, desc: { en: "Beat World 2 Calc Puzzles (Sprint 2)", hi_en: "World 2 Calc Puzzles solve karo" } },
+  { id: "own_words_pro", icon: "✍️", name: { en: "Own Words Pro", hi_en: "Own Words Pro" }, desc: { en: "Hit Board Keywords in Own Words Recall", hi_en: "Own Words me Board Keywords hit kiye" } },
+  { id: "sql_ninja", icon: "🗄️", name: { en: "SQL Ninja", hi_en: "SQL Ninja" }, desc: { en: "Beat all 4 SQL Missions or World 3 Boss Battle", hi_en: "4 SQL Missions ya World 3 Boss Battle jeeta" } },
+  { id: "formula_guru", icon: "📊", name: { en: "Goal Seek Guru", hi_en: "Goal Seek Guru" }, desc: { en: "Beat World 2 Calc Puzzles (Sprint 2B)", hi_en: "World 2 Calc Puzzles solve karo" } },
   { id: "board_ready", icon: "🏆", name: { en: "2027 Board Slayer", hi_en: "2027 Board Slayer" }, desc: { en: "Score 80%+ in 50-Mark Mock (Sprint 4)", hi_en: "50-Mark Board Mock me 80%+ score karo" } }
 ];
 
 let user = null;
 let lbFilter = DEFAULT_BATCH;
-let questState = null;
+let activeRunner = null;
 
-// ================================================================
-// AVATAR VALIDATOR & RENDERER (Any 1–2 Emojis OR 1–3 English Chars)
-// Supports standard emojis, ZWJ combos, flags, hearts, & keycaps.
-// ================================================================
 function splitGraphemes(str) {
   if (typeof Intl !== "undefined" && Intl.Segmenter) {
     const seg = new Intl.Segmenter("en", { granularity: "grapheme" });
@@ -234,7 +122,6 @@ function splitGraphemes(str) {
 }
 
 function isEmojiGrapheme(g) {
-  // Extended pictographic (most emojis), regional flags, or keycap emojis (1️⃣, #️⃣)
   return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]{2}|^[0-9#*]\uFE0F?\u20E3$/u.test(g);
 }
 
@@ -244,13 +131,11 @@ function parseAvatar(rawInput) {
     return { valid: false, value: "🧑‍🎓", kind: "emoji1", msg: "Enter 1–2 emojis or 1–3 English letters/digits." };
   }
 
-  // Case 1: 1 to 3 English letters/digits (ignore spaces)
   const compactText = trimmed.replace(/\s+/g, "");
   if (/^[A-Za-z0-9]{1,3}$/.test(compactText)) {
     return { valid: true, value: compactText.toUpperCase(), kind: "text", msg: "Initials avatar ready!" };
   }
 
-  // Case 2: 1 or 2 Emojis (strip spaces between emojis)
   const graphemes = splitGraphemes(trimmed).filter((g) => g.trim() !== "");
   const allEmojis = graphemes.length > 0 && graphemes.every(isEmojiGrapheme);
 
@@ -285,9 +170,6 @@ function avatarSpanHtml(value) {
   return `<span class="av-render" data-av-kind="${kind}">${safeVal}</span>`;
 }
 
-// ================================================================
-// FONT SIZE MANAGER (Normal / Large / Extra Large)
-// ================================================================
 function applyFontSize(size, syncProfile = false) {
   const valid = ["normal", "large", "xlarge"].includes(size) ? size : "normal";
   document.documentElement.setAttribute("data-font", valid);
@@ -305,9 +187,6 @@ function applyFontSize(size, syncProfile = false) {
   }
 }
 
-// ================================================================
-// INITIALIZATION
-// ================================================================
 document.addEventListener("DOMContentLoaded", () => {
   applyFontSize(localStorage.getItem(FONT_STORAGE_KEY) || "normal", false);
   i18n.applyDOM();
@@ -318,11 +197,9 @@ document.addEventListener("DOMContentLoaded", () => {
   backend.init(
     (loadedUser, isLive) => {
       const modePill = document.getElementById("mode-pill");
-      if (isLive) {
-        modePill.textContent = "Class 10 • Code 402 • Live Cloud";
-      } else {
-        modePill.textContent = "Class 10 • Code 402 • Demo Mode";
-      }
+      modePill.textContent = isLive
+        ? "Class 10 • Code 402 • Live Cloud"
+        : "Class 10 • Code 402 • Demo Mode";
 
       if (!loadedUser) {
         user = createGuestTemplate();
@@ -333,9 +210,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (user.lang) i18n.set(user.lang);
         if (user.fontSize) applyFontSize(user.fontSize, false);
         renderAll();
-        if (user.isNew) {
-          openAuthModal();
-        }
+        if (user.isNew) openAuthModal();
       }
     },
     (err) => {
@@ -366,7 +241,7 @@ function createGuestTemplate() {
 function friendlyFirebaseError(err) {
   const code = err && (err.code || err.message) ? String(err.code || err.message) : "";
   if (code.includes("permission-denied")) {
-    return "Firestore Rules blocked saving! Publish the updated firestore.rules in Firebase Console.";
+    return "Firestore Rules blocked saving! Check published firestore.rules in Firebase Console.";
   }
   if (code.includes("unauthorized-domain")) {
     return "Add your github.io domain in Firebase Auth -> Settings -> Authorized domains.";
@@ -395,9 +270,123 @@ function startExamCountdown() {
   setInterval(tick, 30000);
 }
 
-// ================================================================
-// RENDER UI
-// ================================================================
+function getNextPlayableNodeId() {
+  const playableNodes = [];
+  WORLDS.forEach((w) => {
+    w.nodes.forEach((n) => {
+      if (n.status === "playable") playableNodes.push(n.id);
+    });
+  });
+  const doneMap = (user && user.completedNodes) || {};
+  return playableNodes.find((id) => !doneMap[id]) || playableNodes[0] || "w3_keys";
+}
+
+function setQuestModalHeader(worldLabel, stepsArray, activeStep) {
+  document.getElementById("quest-world-pill").textContent = worldLabel;
+  const bar = document.getElementById("quest-steps-bar");
+  bar.innerHTML = stepsArray.map((lbl, idx) => {
+    const stepNum = idx + 1;
+    const cls = stepNum === activeStep ? "active" : stepNum < activeStep ? "done" : "";
+    return `<span class="q-step ${cls}">${escapeHtml(lbl)}</span>`;
+  }).join("");
+}
+
+function openQuest(nodeId) {
+  closeQuestModal();
+  const body = document.getElementById("quest-body");
+
+  if (nodeId.startsWith("w3_")) {
+    activeRunner = createWorld3Runner(nodeId, {
+      fx,
+      i18n,
+      setHeader: setQuestModalHeader,
+      closeModal: closeQuestModal,
+      onComplete: handleQuestCompletion
+    });
+    document.getElementById("quest-modal").classList.remove("hidden");
+    activeRunner.render(body);
+    return;
+  }
+
+  fx.toast(i18n.get() === "en"
+    ? "This interactive lab unlocks in the next Sprint! Complete all 4 quests in World 3 first."
+    : "Yeh interactive lab next Sprint me unlock hoga! Abhi World 3 ke chaaro quests khelo.");
+}
+
+function closeQuestModal() {
+  if (activeRunner && activeRunner.cleanup) {
+    activeRunner.cleanup();
+  }
+  activeRunner = null;
+  document.getElementById("quest-modal").classList.add("hidden");
+}
+
+async function handleQuestCompletion(payload) {
+  const alreadyDone = Boolean(user.completedNodes && user.completedNodes[payload.nodeId]);
+  const earnedXp = alreadyDone
+    ? 25
+    : (payload.baseXp || 60) + (payload.score || 0) * 15 + ((payload.recall && payload.recall.hits) || 0) * 5;
+
+  user.xp = (user.xp || 0) + earnedXp;
+  user.weeklyXp = (user.weeklyXp || 0) + earnedXp;
+
+  const prevBest = (user.completedNodes && user.completedNodes[payload.nodeId] && user.completedNodes[payload.nodeId].score) || 0;
+  user.completedNodes = {
+    ...(user.completedNodes || {}),
+    [payload.nodeId]: {
+      score: Math.max(prevBest, payload.score || 0),
+      max: payload.maxScore || 0,
+      at: Date.now()
+    }
+  };
+
+  const badges = new Set(user.badges || []);
+  (payload.badgesToUnlock || []).forEach((b) => badges.add(b));
+  user.badges = Array.from(badges);
+
+  if (payload.recall) {
+    user.recalls = [
+      {
+        nodeId: payload.recall.nodeId,
+        topic: payload.recall.topic,
+        text: payload.recall.text,
+        hits: payload.recall.hits,
+        total: payload.recall.total,
+        usedPeek: Boolean(payload.recall.usedPeek),
+        teacherGrade: null,
+        createdAt: Date.now()
+      },
+      ...(user.recalls || []).filter((r) => r.nodeId !== payload.recall.nodeId)
+    ];
+  }
+
+  try {
+    if (!backend.isLive || backend.hasAuthUser()) {
+      user = await backend.saveUserProfile(user);
+      await backend.logAttempt(user, {
+        unitId: payload.unitId,
+        nodeId: payload.nodeId,
+        score: payload.score || 0,
+        maxScore: payload.maxScore || 0,
+        recallHits: payload.recall ? payload.recall.hits : null,
+        usedPeek: payload.recall ? Boolean(payload.recall.usedPeek) : null,
+        recallText: payload.recall ? payload.recall.text : null
+      });
+    } else {
+      fx.toast("Sign in with Google to save your XP to the 10th A Leaderboard!");
+    }
+  } catch (err) {
+    console.error("Quest save failed:", err);
+    fx.toast(friendlyFirebaseError(err));
+  }
+
+  renderAll();
+  fx.fanfare();
+  fx.confetti();
+  fx.floatXP(earnedXp);
+  return earnedXp;
+}
+
 function renderAll() {
   if (!user) return;
   i18n.applyDOM();
@@ -412,7 +401,6 @@ function renderAll() {
   document.getElementById("hero-name").textContent = user.displayName || "Champion";
   document.getElementById("hero-batch-tag").textContent = `Batch: ${user.batchCode || DEFAULT_BATCH}`;
 
-  // Clear signed-in account pill in Hero
   const acctPill = document.getElementById("hero-account-pill");
   if (signedIn) {
     acctPill.classList.remove("hidden");
@@ -421,11 +409,22 @@ function renderAll() {
     acctPill.classList.add("hidden");
   }
 
+  const nextId = getNextPlayableNodeId();
+  const nextLabelMap = {
+    w3_keys: { en: "Play Quest 1: Keys", hi_en: "Quest 1 Khelo: Keys" },
+    w3_sql: { en: "Play Quest 2: SQL Sandbox", hi_en: "Quest 2 Khelo: SQL Lab" },
+    w3_rel: { en: "Play Quest 3: Relationships", hi_en: "Quest 3 Khelo: Relations" },
+    w3_boss: { en: "Fight World 3 Boss Battle", hi_en: "World 3 Boss Battle Khelo" }
+  };
+  const nextLabelEl = document.getElementById("continue-quest-label");
+  if (nextLabelEl && nextLabelMap[nextId]) {
+    nextLabelEl.textContent = i18n.pick(nextLabelMap[nextId]);
+  }
+
   document.getElementById("hero-login-btn-text").textContent = signedIn
     ? (i18n.get() === "en" ? "Edit Profile / Avatar" : "Profile / Avatar Edit")
     : i18n.t("btn_switch_profile");
 
-  // Admin Button visibility (verified via Firestore admins/{uid})
   document.getElementById("admin-open-btn").classList.toggle("hidden", !user.isAdmin);
   document.getElementById("logout-btn").classList.toggle("hidden", !signedIn);
 
@@ -435,7 +434,6 @@ function renderAll() {
   document.getElementById("readiness-pct").textContent = `${pct}%`;
   document.getElementById("readiness-bar").style.width = `${pct}%`;
 
-  // Profile Tab
   applyAvatar(document.getElementById("prof-avatar"), user.avatar);
   document.getElementById("prof-name").textContent = user.displayName || "Champion";
   document.getElementById("prof-admin-badge").classList.toggle("hidden", !user.isAdmin);
@@ -451,7 +449,6 @@ function renderAll() {
     emailLine.classList.add("hidden");
   }
 
-  // Private UID helper box (only shown to signed-in user for easy Admin setup)
   const uidBox = document.getElementById("uid-helper-box");
   if (signedIn && user.uid) {
     document.getElementById("prof-uid-code").textContent = user.uid;
@@ -514,10 +511,11 @@ function renderWorlds() {
     card.className = "world-card";
 
     const nodesHtml = w.nodes.map((n, idx) => {
-      const isDone = Boolean(user.completedNodes && user.completedNodes[n.id]);
+      const doneData = user.completedNodes && user.completedNodes[n.id];
+      const isDone = Boolean(doneData);
       const cls = isDone ? "done" : n.status;
       const tagText = isDone
-        ? "Done ✓"
+        ? (doneData.max ? `${doneData.score}/${doneData.max} ✓` : "Done ✓")
         : n.status === "playable"
           ? (i18n.get() === "en" ? "Play ▶" : "Khelo ▶")
           : "Soon";
@@ -554,14 +552,7 @@ function renderWorlds() {
   container.querySelectorAll(".quest-node").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
-      const id = btn.dataset.nodeId;
-      if (id === "w3_keys") {
-        openStarterQuest();
-      } else {
-        fx.toast(i18n.get() === "en"
-          ? "This interactive lab unlocks in the next Sprint! Try the Starter Quest in World 3."
-          : "Yeh interactive lab next Sprint me unlock hoga! Abhi World 3 ka Starter Quest khelo.");
-      }
+      openQuest(btn.dataset.nodeId);
     });
   });
 }
@@ -588,8 +579,8 @@ function renderRecalls() {
   const recalls = user.recalls || [];
   if (!recalls.length) {
     list.innerHTML = `<p class="muted">${i18n.get() === "en"
-      ? 'No answers yet. Complete the Starter Quest to submit your first "Own Words" answer!'
-      : "Abhi koi answer save nahi hai. World 3 ka Starter Quest khel kar apna pehla answer submit karo!"}</p>`;
+      ? 'No answers yet. Complete Quest 1 or Quest 3 in World 3 to submit your first "Own Words" answer!'
+      : "Abhi koi answer save nahi hai. World 3 ka Quest 1 ya Quest 3 khel kar apna pehla answer submit karo!"}</p>`;
     return;
   }
 
@@ -660,9 +651,6 @@ async function renderLeaderboard() {
   }).join("");
 }
 
-// ================================================================
-// TEACHER ADMIN QUICK CONSOLE (Live Roster Preview)
-// ================================================================
 async function openAdminQuickConsole() {
   if (!user || !user.isAdmin) {
     fx.wrong();
@@ -714,383 +702,7 @@ async function openAdminQuickConsole() {
   }
 }
 
-// ================================================================
-// PLAYABLE STARTER QUEST ENGINE (WITH ANTI-CHEAT 5-SECOND PEEK)
-// ================================================================
-function clearPeekTimer() {
-  if (questState && questState.peekTimer) {
-    clearInterval(questState.peekTimer);
-    questState.peekTimer = null;
-  }
-}
-
-function openStarterQuest() {
-  clearPeekTimer();
-  questState = {
-    step: 1,
-    recallText: "",
-    recallHits: 0,
-    peekUsed: false,
-    peekActive: false,
-    peekLeft: 0,
-    peekTimer: null,
-    qIndex: 0,
-    score: 0,
-    combo: 0,
-    answered: false
-  };
-  document.getElementById("quest-modal").classList.remove("hidden");
-  renderQuestStep();
-}
-
-function closeQuestModal() {
-  clearPeekTimer();
-  if (questState) questState.peekActive = false;
-  document.getElementById("quest-modal").classList.add("hidden");
-}
-
-function renderQuestStep() {
-  const body = document.getElementById("quest-body");
-  document.getElementById("quest-world-pill").textContent = i18n.pick(STARTER_QUEST.worldLabel);
-
-  document.querySelectorAll(".q-step").forEach((el) => {
-    const s = Number(el.dataset.step);
-    el.classList.toggle("active", s === questState.step);
-    el.classList.toggle("done", s < questState.step);
-  });
-
-  // STEP 1: Relatable Hook + Board Exam Box
-  if (questState.step === 1) {
-    body.innerHTML = `
-      <h2 style="margin-bottom:14px">${i18n.pick(STARTER_QUEST.title)}</h2>
-      <div class="hook-box">
-        <div class="hook-label">⚡ ${i18n.get() === "en" ? "Relatable Real-Life Hook" : "Real-Life Fun Example"}</div>
-        <p>${i18n.pick(STARTER_QUEST.hook)}</p>
-      </div>
-      <div class="board-box">
-        <div class="board-label">📘 ${i18n.get() === "en" ? "CBSE Board Exam Box (Write This in Exam)" : "CBSE Board Exam Box (Exam me Yahi Likhna)"}</div>
-        <p>${i18n.pick(STARTER_QUEST.boardBox)}</p>
-      </div>
-      <button id="q-to-recall" class="pill-btn primary-btn full-width" type="button">
-        <span class="material-symbols-rounded icon-sm">visibility_off</span>
-        <span>${i18n.get() === "en" ? "Got it! Hide Card & Write in My Own Words" : "Samajh Aa Gaya! Card Chhupao & Khud Likho"}</span>
-      </button>
-    `;
-    document.getElementById("q-to-recall").addEventListener("click", () => {
-      fx.tap();
-      questState.step = 2;
-      renderQuestStep();
-    });
-    return;
-  }
-
-  // STEP 2: Timed Anti-Cheat Quick Peek + Own Words Keyword Scanner
-  if (questState.step === 2) {
-    const peekBtnLabel = questState.peekUsed
-      ? (i18n.get() === "en" ? "👀 Peek Used (0 left)" : "👀 Peek Khatam (0 left)")
-      : (i18n.get() === "en" ? `👀 Quick Peek (1 left • ${PEEK_DURATION_SEC}s)` : `👀 Quick Peek (1 baar • ${PEEK_DURATION_SEC}s)`);
-
-    body.innerHTML = `
-      <h3 style="margin-bottom:6px">✍️ ${i18n.get() === "en" ? "Write in Your Own Words" : "Apne Words me Explain Karo"}</h3>
-      <p class="muted" style="margin-bottom:12px">${i18n.pick(STARTER_QUEST.recallPrompt)}</p>
-
-      <div id="peek-panel" class="peek-panel-box ${questState.peekActive ? "" : "hidden"}">
-        <div class="peek-header">
-          <span>👀 ${i18n.get() === "en" ? "Read fast! Closing in" : "Jaldi padho! Band hoga"} <b id="peek-secs">${questState.peekLeft}</b>s</span>
-          <button id="peek-hide-early" class="choice-chip" type="button" style="padding:4px 10px; font-size:0.78rem">
-            ${i18n.get() === "en" ? "Got it, Hide" : "Samajh Gaya"}
-          </button>
-        </div>
-        <div class="peek-timer-track">
-          <div id="peek-timer-fill" class="peek-timer-fill" style="width:${(questState.peekLeft / PEEK_DURATION_SEC) * 100}%"></div>
-        </div>
-        <p style="font-size:0.94rem">${i18n.pick(STARTER_QUEST.boardBox)}</p>
-      </div>
-
-      <div class="kw-pills" id="kw-pills">
-        ${STARTER_QUEST.keywords.map((k, idx) => `<span class="kw-pill" data-kw="${idx}">○ ${k.label}</span>`).join("")}
-      </div>
-
-      <div id="textarea-wrap" class="textarea-wrap ${questState.peekActive ? "locked" : ""}">
-        <textarea id="recall-input" rows="4" ${questState.peekActive ? "disabled" : ""} placeholder="${i18n.get() === "en"
-          ? "Type your explanation here (paste is disabled so your brain locks it in)..."
-          : "Yahan apne words me 2–3 lines likho (copy-paste off hai taaki yaad rahe)..."}">${escapeHtml(questState.recallText)}</textarea>
-        <div id="textarea-lock-overlay" class="textarea-lock-overlay ${questState.peekActive ? "" : "hidden"}">
-          🔒 ${i18n.get() === "en" ? "Writing paused while peeking — read first, then write!" : "Peek ke time typing paused hai — pehle padho, fir khud likho!"}
-        </div>
-      </div>
-
-      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
-        <button id="peek-btn" class="pill-btn outline-btn" type="button" ${questState.peekUsed ? "disabled" : ""}>${peekBtnLabel}</button>
-        <button id="recall-submit-btn" class="pill-btn primary-btn" style="flex:1; justify-content:center" type="button" ${questState.peekActive ? "disabled" : ""}>
-          ${i18n.get() === "en" ? "Check Keywords & Continue" : "Keywords Check Karo & Aage Badho"} →
-        </button>
-      </div>
-    `;
-
-    const textarea = document.getElementById("recall-input");
-    textarea.addEventListener("paste", (e) => {
-      e.preventDefault();
-      fx.wrong();
-      fx.toast(i18n.get() === "en" ? "No copy-paste! Type it in your own words." : "Copy-paste off hai! Khud ke words me likho.");
-    });
-
-    const scanKeywords = () => {
-      const val = textarea.value.toLowerCase();
-      let hits = 0;
-      STARTER_QUEST.keywords.forEach((kw, idx) => {
-        const matched = kw.match.some((m) => val.includes(m));
-        const pill = document.querySelector(`[data-kw="${idx}"]`);
-        if (matched) {
-          hits++;
-          if (!pill.classList.contains("hit")) fx.tap();
-          pill.classList.add("hit");
-          pill.textContent = `✓ ${kw.label}`;
-        } else {
-          pill.classList.remove("hit");
-          pill.textContent = `○ ${kw.label}`;
-        }
-      });
-      questState.recallHits = hits;
-      questState.recallText = textarea.value;
-    };
-
-    textarea.addEventListener("input", scanKeywords);
-    scanKeywords();
-
-    const endPeek = () => {
-      clearPeekTimer();
-      questState.peekActive = false;
-      questState.peekLeft = 0;
-      const panel = document.getElementById("peek-panel");
-      const wrap = document.getElementById("textarea-wrap");
-      const overlay = document.getElementById("textarea-lock-overlay");
-      const submitBtn = document.getElementById("recall-submit-btn");
-      if (panel) panel.classList.add("hidden");
-      if (wrap) wrap.classList.remove("locked");
-      if (overlay) overlay.classList.add("hidden");
-      if (textarea) {
-        textarea.disabled = false;
-        textarea.focus();
-      }
-      if (submitBtn) submitBtn.disabled = false;
-    };
-
-    document.getElementById("peek-hide-early").addEventListener("click", () => {
-      fx.tap();
-      endPeek();
-    });
-
-    document.getElementById("peek-btn").addEventListener("click", () => {
-      if (questState.peekUsed) return;
-      fx.tap();
-      questState.peekUsed = true;
-      questState.peekActive = true;
-      questState.peekLeft = PEEK_DURATION_SEC;
-
-      const peekBtn = document.getElementById("peek-btn");
-      peekBtn.disabled = true;
-      peekBtn.textContent = i18n.get() === "en" ? "👀 Peek Used (0 left)" : "👀 Peek Khatam (0 left)";
-
-      document.getElementById("peek-panel").classList.remove("hidden");
-      document.getElementById("textarea-wrap").classList.add("locked");
-      document.getElementById("textarea-lock-overlay").classList.remove("hidden");
-      textarea.disabled = true;
-      document.getElementById("recall-submit-btn").disabled = true;
-
-      const secsEl = document.getElementById("peek-secs");
-      const fillEl = document.getElementById("peek-timer-fill");
-      secsEl.textContent = String(questState.peekLeft);
-      fillEl.style.width = "100%";
-
-      requestAnimationFrame(() => {
-        fillEl.style.width = `${((PEEK_DURATION_SEC - 1) / PEEK_DURATION_SEC) * 100}%`;
-      });
-
-      clearPeekTimer();
-      questState.peekTimer = setInterval(() => {
-        questState.peekLeft--;
-        if (questState.peekLeft <= 0) {
-          fx.tap();
-          endPeek();
-          return;
-        }
-        fx.tick();
-        const sEl = document.getElementById("peek-secs");
-        const fEl = document.getElementById("peek-timer-fill");
-        if (sEl) sEl.textContent = String(questState.peekLeft);
-        if (fEl) fEl.style.width = `${((questState.peekLeft - 1) / PEEK_DURATION_SEC) * 100}%`;
-      }, 1000);
-    });
-
-    document.getElementById("recall-submit-btn").addEventListener("click", () => {
-      if (questState.peekActive) return;
-      if (textarea.value.trim().length < 18) {
-        fx.wrong();
-        fx.toast(i18n.get() === "en" ? "Write at least 1–2 proper sentences first!" : "Kam se kam 1–2 lines toh likho!");
-        return;
-      }
-      clearPeekTimer();
-      fx.correct(2);
-      questState.step = 3;
-      renderQuestStep();
-    });
-    return;
-  }
-
-  // STEP 3: PYQ Mini-Quiz
-  if (questState.step === 3) {
-    const qObj = STARTER_QUEST.questions[questState.qIndex];
-    body.innerHTML = `
-      <div class="quiz-q-card">
-        <span class="pyq-tag">${qObj.pyq} • Q${questState.qIndex + 1}/${STARTER_QUEST.questions.length}</span>
-        <h3>${i18n.pick(qObj.q)}</h3>
-        <div class="options-stack" id="quiz-options">
-          ${qObj.options.map((opt, idx) => `
-            <button class="opt-btn" data-opt="${idx}" type="button">${String.fromCharCode(65 + idx)}. ${i18n.pick(opt)}</button>
-          `).join("")}
-        </div>
-        <div id="quiz-explain" class="explain-box hidden"></div>
-      </div>
-      <button id="quiz-next-btn" class="pill-btn primary-btn full-width hidden" type="button">
-        ${questState.qIndex < STARTER_QUEST.questions.length - 1
-          ? (i18n.get() === "en" ? "Next Question →" : "Agla Sawaal →")
-          : (i18n.get() === "en" ? "Finish & Claim XP 🏆" : "Finish Karo & XP Lo 🏆")}
-      </button>
-    `;
-
-    const opts = body.querySelectorAll(".opt-btn");
-    opts.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (questState.answered) return;
-        questState.answered = true;
-        const chosen = Number(btn.dataset.opt);
-        opts.forEach((b) => (b.disabled = true));
-
-        if (chosen === qObj.ans) {
-          questState.score++;
-          questState.combo++;
-          btn.classList.add("correct");
-          fx.correct(questState.combo);
-        } else {
-          questState.combo = 0;
-          btn.classList.add("wrong");
-          opts[qObj.ans].classList.add("correct");
-          fx.wrong();
-        }
-
-        const exp = document.getElementById("quiz-explain");
-        exp.textContent = i18n.pick(qObj.explain);
-        exp.classList.remove("hidden");
-        document.getElementById("quiz-next-btn").classList.remove("hidden");
-      });
-    });
-
-    document.getElementById("quiz-next-btn").addEventListener("click", () => {
-      fx.tap();
-      questState.answered = false;
-      if (questState.qIndex < STARTER_QUEST.questions.length - 1) {
-        questState.qIndex++;
-        renderQuestStep();
-      } else {
-        completeStarterQuest();
-      }
-    });
-    return;
-  }
-
-  // STEP 4: Victory Screen
-  if (questState.step === 4) {
-    body.innerHTML = `
-      <div class="victory-box">
-        <div class="victory-emoji">🎉</div>
-        <h2>${i18n.get() === "en" ? "Quest Completed!" : "Shabaash! Quest Complete!"}</h2>
-        <p class="muted" style="margin:8px 0 18px">
-          PYQ Score: <b>${questState.score}/${STARTER_QUEST.questions.length}</b> •
-          Own Words Keywords: <b>${questState.recallHits}/${STARTER_QUEST.keywords.length}</b>
-        </p>
-        <div class="board-box" style="text-align:left">
-          <b>+${questState.earnedXp} XP Earned!</b><br/>
-          ${i18n.get() === "en"
-            ? 'Your "Own Words" answer has been saved to your Profile & Teacher Grading Queue.'
-            : 'Aapka "Own Words" answer Profile aur Teacher Grading Queue me save ho gaya hai.'}
-        </div>
-        <button id="victory-done-btn" class="pill-btn primary-btn full-width" type="button">
-          ${i18n.get() === "en" ? "Back to Journey Map" : "Journey Map par Wapas Jao"}
-        </button>
-      </div>
-    `;
-    document.getElementById("victory-done-btn").addEventListener("click", () => {
-      fx.tap();
-      closeQuestModal();
-    });
-  }
-}
-
-async function completeStarterQuest() {
-  const alreadyDone = Boolean(user.completedNodes && user.completedNodes[STARTER_QUEST.id]);
-  const earnedXp = alreadyDone ? 25 : 60 + questState.score * 15 + questState.recallHits * 5;
-  questState.earnedXp = earnedXp;
-
-  user.xp = (user.xp || 0) + earnedXp;
-  user.weeklyXp = (user.weeklyXp || 0) + earnedXp;
-  user.completedNodes = {
-    ...(user.completedNodes || {}),
-    [STARTER_QUEST.id]: { score: questState.score, max: STARTER_QUEST.questions.length, at: Date.now() }
-  };
-
-  const badges = new Set(user.badges || []);
-  badges.add("key_master");
-  if (questState.recallHits >= 3) badges.add("own_words_pro");
-  user.badges = Array.from(badges);
-
-  user.recalls = [
-    {
-      nodeId: STARTER_QUEST.id,
-      topic: "Primary Key vs. Foreign Key",
-      text: questState.recallText.trim(),
-      hits: questState.recallHits,
-      total: STARTER_QUEST.keywords.length,
-      usedPeek: questState.peekUsed,
-      teacherGrade: null,
-      createdAt: Date.now()
-    },
-    ...(user.recalls || []).filter((r) => r.nodeId !== STARTER_QUEST.id)
-  ];
-
-  try {
-    if (!backend.isLive || backend.hasAuthUser()) {
-      user = await backend.saveUserProfile(user);
-      await backend.logAttempt(user, {
-        unitId: "w3",
-        nodeId: STARTER_QUEST.id,
-        score: questState.score,
-        maxScore: STARTER_QUEST.questions.length,
-        recallHits: questState.recallHits,
-        usedPeek: questState.peekUsed,
-        recallText: questState.recallText.trim()
-      });
-    } else {
-      fx.toast("Sign in with Google to save your XP to the 10th A Leaderboard!");
-    }
-  } catch (err) {
-    console.error("Quest save failed:", err);
-    fx.toast(friendlyFirebaseError(err));
-  }
-
-  questState.step = 4;
-  renderQuestStep();
-  renderAll();
-  fx.fanfare();
-  fx.confetti();
-  fx.floatXP(earnedXp);
-}
-
-// ================================================================
-// EVENTS & MODALS
-// ================================================================
 function wireEvents() {
-  // Navigation Tabs
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
@@ -1103,7 +715,6 @@ function wireEvents() {
     });
   });
 
-  // Language Toggle
   document.getElementById("lang-toggle").addEventListener("click", async () => {
     fx.tap();
     const next = i18n.toggle();
@@ -1118,37 +729,33 @@ function wireEvents() {
       }
     }
     renderAll();
-    if (!document.getElementById("quest-modal").classList.contains("hidden") && questState) {
-      renderQuestStep();
+    if (activeRunner && !document.getElementById("quest-modal").classList.contains("hidden")) {
+      activeRunner.render(document.getElementById("quest-body"));
     }
   });
 
-  // Settings Modal Trigger
   document.getElementById("settings-btn").addEventListener("click", () => {
     fx.tap();
     document.getElementById("settings-modal").classList.remove("hidden");
   });
 
-  // Admin Quick Console Trigger
   document.getElementById("admin-open-btn").addEventListener("click", () => {
     fx.tap();
     openAdminQuickConsole();
   });
 
-  // Copy UID helper button
   document.getElementById("copy-uid-btn").addEventListener("click", async () => {
     fx.tap();
     const uidText = document.getElementById("prof-uid-code").textContent;
     if (!uidText) return;
     try {
       await navigator.clipboard.writeText(uidText);
-      fx.toast("UID copied! Paste it as Document ID under Firestore -> admins.");
+      fx.toast("UID copied!");
     } catch {
       fx.toast("Copy failed — select and copy the UID manually.");
     }
   });
 
-  // Font Size Pickers
   document.querySelectorAll("[data-set-font]").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
@@ -1156,28 +763,24 @@ function wireEvents() {
     });
   });
 
-  // Sound Toggle
   document.getElementById("sound-toggle").addEventListener("click", () => {
     fx.toggleSound();
     updateSoundIcon();
   });
 
-  // Quick Launch Buttons
   document.getElementById("continue-quest-btn").addEventListener("click", () => {
     fx.tap();
-    openStarterQuest();
+    openQuest(getNextPlayableNodeId());
   });
   document.getElementById("play-weekly-preview-btn").addEventListener("click", () => {
     fx.tap();
-    openStarterQuest();
+    openQuest("w3_boss");
   });
 
-  // Profile & Auth Modal Triggers
   document.getElementById("profile-btn").addEventListener("click", () => { fx.tap(); openAuthModal(); });
   document.getElementById("open-signin-banner-btn").addEventListener("click", () => { fx.tap(); openAuthModal(); });
   document.getElementById("edit-profile-btn").addEventListener("click", () => { fx.tap(); openAuthModal(); });
 
-  // Modal Close Buttons & Escape Key
   document.querySelectorAll(".modal-close").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
@@ -1196,7 +799,6 @@ function wireEvents() {
     }
   });
 
-  // Batch Chips
   document.querySelectorAll("#batch-chips .choice-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       fx.tap();
@@ -1206,7 +808,6 @@ function wireEvents() {
     });
   });
 
-  // Custom Avatar Live Input + Quick Chips
   const avInput = document.getElementById("input-avatar");
   const avHint = document.getElementById("avatar-hint");
   const avPrev = document.getElementById("avatar-preview-val");
@@ -1233,7 +834,6 @@ function wireEvents() {
     });
   });
 
-  // Language Pref Chips
   document.querySelectorAll("#lang-pref-chips .choice-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       fx.tap();
@@ -1242,7 +842,6 @@ function wireEvents() {
     });
   });
 
-  // Shared Google Sign-In Handler
   const handleGoogleSignIn = async () => {
     fx.tap();
     try {
@@ -1253,12 +852,10 @@ function wireEvents() {
       renderAll();
 
       if (!user.isNew) {
-        // Returning user: close modal immediately and welcome back!
         document.getElementById("auth-modal").classList.add("hidden");
         fx.fanfare();
         fx.toast(`Welcome back, ${user.displayName}! 🚀`);
       } else {
-        // Brand-new Google user: pre-fill name & stay in modal for Step 2
         document.getElementById("input-name").value = user.displayName || "";
         avInput.value = user.avatar || "🧑‍🎓";
         syncAvatarPreview();
@@ -1278,7 +875,6 @@ function wireEvents() {
   document.getElementById("google-signin-btn").addEventListener("click", handleGoogleSignIn);
   document.getElementById("modal-switch-account-btn").addEventListener("click", handleGoogleSignIn);
 
-  // Save Profile Form (With Full Error Handling & Instant Visual Feedback)
   document.getElementById("profile-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("input-name").value.trim();
@@ -1334,7 +930,6 @@ function wireEvents() {
     }
   });
 
-  // Sign Out
   document.getElementById("logout-btn").addEventListener("click", async () => {
     fx.tap();
     await backend.signOut();
@@ -1344,7 +939,6 @@ function wireEvents() {
     openAuthModal();
   });
 
-  // Leaderboard Batch Filter
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       fx.tap();
