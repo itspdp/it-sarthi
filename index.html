@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en" data-font="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Sarthi CBSE — Class 10 IT (402) Board Quest</title>
+  <meta name="theme-color" content="#3B5BA9" />
+
+  <!-- Material 3 Expressive Typography (English + Devanagari aligned) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,600,1,0" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- Confetti Canvas -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand-logo" aria-hidden="true">
+        <span class="material-symbols-rounded">rocket_launch</span>
+      </div>
+      <div class="brand-text-col">
+        <h1 class="brand-title">IT Sarthi CBSE</h1>
+        <span class="brand-sub" id="mode-pill">Class 10 • Code 402</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <!-- Language Switcher Pill -->
+      <button id="lang-toggle" class="pill-btn tonal-btn compact-pill" type="button" title="Switch Language">
+        <span class="material-symbols-rounded icon-sm">translate</span>
+        <span id="lang-label">हिं-EN</span>
+      </button>
+
+      <!-- Font Size & Display Settings Trigger -->
+      <button id="settings-btn" class="icon-btn" type="button" title="Text Size & Settings" aria-label="Text Size and Settings">
+        <span class="material-symbols-rounded">text_fields</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="sound-toggle" class="icon-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound">
+        <span class="material-symbols-rounded" id="sound-icon">volume_up</span>
+      </button>
+
+      <!-- XP & Streak Pill (Desktop) -->
+      <div class="stat-pill" id="header-stats" title="XP and Daily Streak">
+        <span class="streak-chip">🔥 <b id="hdr-streak">0</b></span>
+        <span class="xp-chip">⚡ <b id="hdr-xp">0</b> XP</span>
+      </div>
+
+      <!-- Admin Button (Shown only for Admin Email) -->
+      <a id="admin-link" href="admin.html" class="pill-btn admin-btn compact-pill hidden">
+        <span class="material-symbols-rounded icon-sm">shield_person</span>
+        <span class="hide-xs">Admin</span>
+      </a>
+
+      <!-- User Avatar Trigger -->
+      <button id="profile-btn" class="avatar-btn" type="button" title="Profile & Sign In" aria-label="Open Profile">
+        <span id="hdr-avatar" class="av-render">🧑‍🎓</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="app-shell">
+    <!-- Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
+    <nav class="nav-rail" aria-label="Main Navigation">
+      <button class="nav-item active" data-tab="journey" type="button">
+        <span class="nav-pill"><span class="material-symbols-rounded">route</span></span>
+        <span class="nav-text" data-i18n="nav_journey">Journey</span>
+      </button>
+      <button class="nav-item" data-tab="weekly" type="button">
+        <span class="nav-pill"><span class="material-symbols-rounded">bolt</span></span>
+        <span class="nav-text" data-i18n="nav_weekly">Weekly</span>
+      </button>
+      <button class="nav-item" data-tab="leaderboard" type="button">
+        <span class="nav-pill"><span class="material-symbols-rounded">leaderboard</span></span>
+        <span class="nav-text" data-i18n="nav_ranks">Ranks</span>
+      </button>
+      <button class="nav-item" data-tab="badges" type="button">
+        <span class="nav-pill"><span class="material-symbols-rounded">workspace_premium</span></span>
+        <span class="nav-text" data-i18n="nav_badges">Badges</span>
+      </button>
+      <button class="nav-item" data-tab="profile" type="button">
+        <span class="nav-pill"><span class="material-symbols-rounded">person</span></span>
+        <span class="nav-text" data-i18n="nav_profile">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+
+      <!-- TAB 1: JOURNEY MAP -->
+      <section id="tab-journey" class="tab-view active">
+        <!-- Mobile Compact Stats Strip -->
+        <div class="mobile-stats-strip">
+          <span class="streak-chip">🔥 <b id="mob-streak">0</b> <span data-i18n="stat_streak_short">Streak</span></span>
+          <span class="xp-chip">⚡ <b id="mob-xp">0</b> XP</span>
+        </div>
+
+        <!-- Hero Banner: Greeting + Exam Countdown + Readiness -->
+        <div class="hero-card">
+          <div class="hero-left">
+            <div class="batch-tag" id="hero-batch-tag">Batch: 10th A</div>
+            <h2 class="hero-heading">
+              <span data-i18n="hero_hi">Hey</span> <span id="hero-name">Champion</span>! 👋
+            </h2>
+            <p class="hero-desc" data-i18n="hero_sub">
+              Master CBSE Class 10 IT (402) with interactive labs, fun relatable hooks, and real Board PYQs.
+            </p>
+            <div class="hero-actions">
+              <button id="continue-quest-btn" class="pill-btn primary-btn" type="button">
+                <span class="material-symbols-rounded icon-sm">play_arrow</span>
+                <span data-i18n="btn_start_quest">Play Starter Quest</span>
+              </button>
+              <button id="open-signin-banner-btn" class="pill-btn outline-btn" type="button">
+                <span class="material-symbols-rounded icon-sm">login</span>
+                <span data-i18n="btn_switch_profile">Profile / Login</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="countdown-box">
+              <span class="countdown-label" data-i18n="exam_countdown_title">CBSE IT (402) Board Exam • Feb 24</span>
+              <div class="countdown-grid">
+                <div class="cd-unit"><b id="cd-days">--</b><span data-i18n="cd_days">Days</span></div>
+                <div class="cd-unit"><b id="cd-hours">--</b><span data-i18n="cd_hrs">Hrs</span></div>
+                <div class="cd-unit"><b id="cd-mins">--</b><span data-i18n="cd_mins">Min</span></div>
+              </div>
+              <div class="readiness-wrap">
+                <div class="readiness-row">
+                  <span data-i18n="readiness_label">Board Readiness</span>
+                  <strong id="readiness-pct">0%</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="readiness-bar" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- World Section Heading -->
+        <div class="section-head">
+          <h3 data-i18n="journey_map_title">Your 2026–27 Syllabus Journey</h3>
+          <span class="marks-pill" data-i18n="marks_split">50 Theory + 50 Practical</span>
+        </div>
+
+        <!-- Dynamic Worlds Container -->
+        <div id="worlds-container" class="worlds-grid"></div>
+      </section>
+
+      <!-- TAB 2: WEEKLY CHALLENGE -->
+      <section id="tab-weekly" class="tab-view">
+        <div class="feature-banner weekly-banner">
+          <div class="banner-badge">🏆 <span data-i18n="weekly_badge">WEEK 1 • LIVE</span></div>
+          <h2 data-i18n="weekly_title">Weekly Speed Challenge</h2>
+          <p data-i18n="weekly_desc">
+            Beat mixed CBSE PYQs (SQL + Calc Formulas + Safety) for +150 Bonus XP and the Weekly Crown!
+          </p>
+          <div class="weekly-meta">
+            <span>⏱️ 10 Mins</span>
+            <span>⚡ +150 XP Bonus</span>
+            <span>🎯 2027 Board Pattern</span>
+          </div>
+          <button id="play-weekly-preview-btn" class="pill-btn primary-btn" type="button">
+            <span class="material-symbols-rounded icon-sm">bolt</span>
+            <span data-i18n="btn_try_warmup">Play Warm-Up Round</span>
+          </button>
+        </div>
+
+        <div class="info-card">
+          <h3 data-i18n="how_weekly_works">How Weekly Challenges Work</h3>
+          <ul class="clean-list">
+            <li data-i18n="wk_rule_1">New challenge drops every Sunday evening directly from your teacher's Admin panel.</li>
+            <li data-i18n="wk_rule_2">Top 3 students in Batch 10th A get a Crown badge next to their name all week.</li>
+            <li data-i18n="wk_rule_3">Wrong answers unlock instant Classroom Hindi-EN explanations so you never repeat a mistake in boards.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 3: LEADERBOARD -->
+      <section id="tab-leaderboard" class="tab-view">
+        <div class="section-head">
+          <h2 data-i18n="lb_title">Class Leaderboard</h2>
+          <div class="segmented-control" role="tablist">
+            <button class="seg-btn active" data-lb-filter="10th A" type="button">10th A</button>
+            <button class="seg-btn" data-lb-filter="ALL" type="button" data-i18n="lb_all">All Learners</button>
+          </div>
+        </div>
+        <div id="leaderboard-list" class="leaderboard-card"></div>
+      </section>
+
+      <!-- TAB 4: ACHIEVEMENTS & BADGES -->
+      <section id="tab-badges" class="tab-view">
+        <div class="section-head">
+          <h2 data-i18n="badges_title">Expressive Achievements</h2>
+          <span class="marks-pill" id="badges-count-pill">0 / 6 Unlocked</span>
+        </div>
+        <div id="badges-grid" class="badges-grid"></div>
+      </section>
+
+      <!-- TAB 5: STUDENT PROFILE, DISPLAY SETTINGS & MY RESPONSES -->
+      <section id="tab-profile" class="tab-view">
+        <div class="profile-card">
+          <div class="profile-hero">
+            <div class="profile-avatar-lg" id="prof-avatar-box">
+              <span id="prof-avatar" class="av-render">🧑‍🎓</span>
+            </div>
+            <div class="profile-hero-text">
+              <h2 id="prof-name">Guest Learner</h2>
+              <p class="muted" id="prof-meta">Batch: 10th A • Demo Mode</p>
+            </div>
+          </div>
+
+          <div class="profile-stats-grid">
+            <div class="mini-stat"><b id="prof-xp">0</b><span data-i18n="stat_total_xp">Total XP</span></div>
+            <div class="mini-stat"><b id="prof-streak">0</b><span data-i18n="stat_streak">Day Streak</span></div>
+            <div class="mini-stat"><b id="prof-nodes">0</b><span data-i18n="stat_quests">Quests Done</span></div>
+          </div>
+
+          <div class="profile-actions">
+            <button id="edit-profile-btn" class="pill-btn primary-btn" type="button">
+              <span class="material-symbols-rounded icon-sm">edit</span>
+              <span data-i18n="btn_edit_profile">Edit Profile / Google Login</span>
+            </button>
+            <button id="logout-btn" class="pill-btn outline-btn hidden" type="button">
+              <span class="material-symbols-rounded icon-sm">logout</span>
+              <span data-i18n="btn_sign_out">Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Display & Accessibility Settings -->
+        <div class="info-card">
+          <h3 data-i18n="settings_title">Display & Reading Settings</h3>
+          <p class="muted" style="margin:6px 0 14px" data-i18n="settings_sub">
+            Adjust text size for comfortable reading on phone or laptop.
+          </p>
+          <div class="font-size-grid" data-font-picker>
+            <button type="button" class="font-opt-btn active" data-set-font="normal">
+              <span class="font-demo-sm">Aa</span>
+              <span data-i18n="font_normal">Normal</span>
+            </button>
+            <button type="button" class="font-opt-btn" data-set-font="large">
+              <span class="font-demo-md">Aa</span>
+              <span data-i18n="font_large">Large</span>
+            </button>
+            <button type="button" class="font-opt-btn" data-set-font="xlarge">
+              <span class="font-demo-lg">Aa</span>
+              <span data-i18n="font_xlarge">Extra Large</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3 data-i18n="my_recall_title">My "Own Words" Answers (Teacher Grading Queue)</h3>
+          <p class="muted" data-i18n="my_recall_sub">
+            Your written answers are saved here and synced for teacher grading & Board remarks.
+          </p>
+          <div id="saved-recalls-list" class="recalls-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: ONBOARDING / GOOGLE SIGN-IN / PROFILE SETUP -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="auth-modal-title" data-i18n="auth_title">Welcome to IT Sarthi CBSE</h2>
+          <p class="muted" data-i18n="auth_sub">Sign in with Google or set your student profile to track XP & ranks.</p>
+        </div>
+        <button class="icon-btn modal-close" data-close="auth-modal" type="button" aria-label="Close">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <!-- Google Login Block -->
+      <div id="google-auth-block" class="auth-provider-box">
+        <button id="google-signin-btn" class="pill-btn google-btn full-width" type="button">
+          <span class="g-dot">G</span>
+          <span data-i18n="btn_google_signin">Continue with Google</span>
+        </button>
+        <p id="firebase-status-note" class="tiny-note"></p>
+      </div>
+
+      <!-- Student Profile Form -->
+      <form id="profile-form" class="form-stack">
+        <label class="field-label">
+          <span data-i18n="lbl_display_name">Your Display Name (Shown on Leaderboard)</span>
+          <input id="input-name" type="text" maxlength="24" placeholder="e.g., Aarav Sharma" required />
+        </label>
+
+        <div class="field-label">
+          <span data-i18n="lbl_batch">Select Your Batch</span>
+          <div class="chip-row" id="batch-chips">
+            <button type="button" class="choice-chip active" data-batch="10th A">10th A</button>
+            <button type="button" class="choice-chip" data-batch="Open Learner">Open Learner</button>
+          </div>
+          <input id="input-batch" type="hidden" value="10th A" />
+        </div>
+
+        <!-- Flexible Custom Avatar Picker (1–2 Any Emojis OR 1–3 English Letters) -->
+        <div class="field-label">
+          <span data-i18n="lbl_avatar">Custom Avatar (Any 1–2 Emojis OR 1–3 English Letters)</span>
+          <div class="custom-avatar-row">
+            <div class="avatar-preview-badge" id="avatar-preview-box" aria-hidden="true">
+              <span id="avatar-preview-val" class="av-render">🧑‍🎓</span>
+            </div>
+            <div class="custom-avatar-input-col">
+              <input id="input-avatar" type="text" maxlength="14" placeholder="e.g. 🚀⚡ or ARV" value="🧑‍🎓" autocomplete="off" />
+              <span id="avatar-hint" class="avatar-hint" data-i18n="avatar_hint_ok">Type any 1–2 emojis or up to 3 letters (A–Z / 0–9).</span>
+            </div>
+          </div>
+          <div class="avatar-quick-row" id="avatar-quick-row" aria-label="Quick Emoji Suggestions">
+            <button type="button" class="av-quick" data-av="🧑‍🎓">🧑‍🎓</button>
+            <button type="button" class="av-quick" data-av="🚀">🚀</button>
+            <button type="button" class="av-quick" data-av="🔥⚡">🔥⚡</button>
+            <button type="button" class="av-quick" data-av="🦊">🦊</button>
+            <button type="button" class="av-quick" data-av="🎧">🎧</button>
+            <button type="button" class="av-quick" data-av="🤖">🤖</button>
+            <button type="button" class="av-quick" data-av="PRO">PRO</button>
+            <button type="button" class="av-quick" data-av="10A">10A</button>
+          </div>
+        </div>
+
+        <div class="field-label">
+          <span data-i18n="lbl_lang_pref">Preferred Explanation Style</span>
+          <div class="chip-row" id="lang-pref-chips">
+            <button type="button" class="choice-chip active" data-lang="hi_en">Hinglish (Classroom Hindi-EN)</button>
+            <button type="button" class="choice-chip" data-lang="en">Pure English</button>
+          </div>
+        </div>
+
+        <button type="submit" class="pill-btn primary-btn full-width">
+          <span class="material-symbols-rounded icon-sm">check_circle</span>
+          <span data-i18n="btn_save_start">Save & Start Journey</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: QUICK DISPLAY & READING SETTINGS -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-modal-title" data-i18n="settings_title">Display & Reading Settings</h2>
+          <p class="muted" data-i18n="settings_sub">Adjust text size for comfortable reading on phone or laptop.</p>
+        </div>
+        <button class="icon-btn modal-close" data-close="settings-modal" type="button" aria-label="Close Settings">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <div class="form-stack">
+        <div class="field-label">
+          <span data-i18n="lbl_text_size">Text Size</span>
+          <div class="font-size-grid" data-font-picker>
+            <button type="button" class="font-opt-btn active" data-set-font="normal">
+              <span class="font-demo-sm">Aa</span>
+              <span data-i18n="font_normal">Normal</span>
+            </button>
+            <button type="button" class="font-opt-btn" data-set-font="large">
+              <span class="font-demo-md">Aa</span>
+              <span data-i18n="font_large">Large</span>
+            </button>
+            <button type="button" class="font-opt-btn" data-set-font="xlarge">
+              <span class="font-demo-lg">Aa</span>
+              <span data-i18n="font_xlarge">Extra Large</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="board-box" style="margin-bottom:0">
+          <div class="board-label" data-i18n="preview_label">Live Text Preview</div>
+          <p data-i18n="preview_sample">Primary Key uniquely identifies each record in a table and cannot be NULL.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: INTERACTIVE QUEST PLAYER (Hook + Board Box + Timed Own Words + PYQ Quiz) -->
+  <div id="quest-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-lg">
+      <div class="modal-header">
+        <div class="quest-top-meta">
+          <span class="quest-world-pill" id="quest-world-pill">World 3 • DBMS</span>
+          <div class="quest-steps-bar">
+            <span class="q-step active" data-step="1">1. Concept</span>
+            <span class="q-step" data-step="2">2. Own Words</span>
+            <span class="q-step" data-step="3">3. PYQ Check</span>
+          </div>
+        </div>
+        <button class="icon-btn modal-close" data-close="quest-modal" type="button" aria-label="Close Quest">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <div id="quest-body" class="quest-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

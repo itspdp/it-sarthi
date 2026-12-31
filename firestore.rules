@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "YOUR_ADMIN_EMAIL@gmail.com";
+    }
+
+    // Student profiles & leaderboard data
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && request.auth.uid == userId
+        && request.resource.data.role != "admin";
+      allow delete: if isAdmin();
+    }
+
+    // Individual quiz, PYQ & weekly challenge logs
+    match /attempts/{attemptId} {
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Weekly Challenge & teacher notices
+    match /meta/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Private teacher assessment remarks
+    match /adminNotes/{studentId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
