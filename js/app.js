@@ -202,6 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
       modePill.textContent = isLive
         ? "Class 10 • Code 402 • Live Cloud"
         : "Class 10 • Code 402 • Demo Mode";
+      if (isLive) loadTeacherAnnouncement();
 
       if (!loadedUser) {
         user = createGuestTemplate();
@@ -607,7 +608,7 @@ function renderRecalls() {
     <div class="recall-saved-item">
       <div class="recall-saved-head">
         <span>${escapeHtml(r.topic)}</span>
-        <span class="recall-grade-pill">${r.teacherGrade ? `Teacher: ${escapeHtml(r.teacherGrade)}` : `Keywords: ${r.hits}/${r.total} • Pending Grade`}</span>
+        <span class="recall-grade-pill" style="${r.teacherGrade ? "background:var(--md-success-bg); color:var(--md-success);" : ""}">${r.teacherGrade ? `✓ Teacher Grade: ${escapeHtml(r.teacherGrade)}` : `Keywords: ${r.hits}/${r.total} • Pending Grade`}</span>
       </div>
       <p style="font-size:0.94rem">${escapeHtml(r.text)}</p>
       ${r.teacherRemark ? `<p class="muted" style="margin-top:6px; font-size:0.84rem"><b>Teacher Remark:</b> ${escapeHtml(r.teacherRemark)}</p>` : ""}
@@ -715,7 +716,10 @@ async function openAdminQuickConsole() {
         <div class="mini-stat"><b>${totalPendingRecalls}</b><span>Answers to Grade</span></div>
       </div>
       <div class="leaderboard-card" style="margin-bottom:0; padding:12px">${listHtml}</div>
-      <p class="tiny-note">Full Chart.js analytics, In-App Grading Queue & CSV Export ship in the dedicated Admin Dashboard sprint.</p>
+      <a href="admin.html" class="pill-btn primary-btn full-width">
+        <span class="material-symbols-rounded icon-sm">monitoring</span>
+        <span>Open Full Teacher Admin Dashboard (Charts, Grading & CSV) →</span>
+      </a>
     `;
   } catch (err) {
     body.innerHTML = `<p class="muted">${escapeHtml(friendlyFirebaseError(err))}</p>`;
@@ -1011,6 +1015,27 @@ function openAuthModal() {
 function updateSoundIcon() {
   const icon = document.getElementById("sound-icon");
   if (icon) icon.textContent = fx.isSoundOn() ? "volume_up" : "volume_off";
+}
+
+async function loadTeacherAnnouncement() {
+  if (!backend.fetchAnnouncement) return;
+  const text = await backend.fetchAnnouncement();
+  const existing = document.getElementById("teacher-notice-banner");
+  if (!text) {
+    if (existing) existing.remove();
+    return;
+  }
+  const journeyTab = document.getElementById("tab-journey");
+  if (!journeyTab) return;
+
+  const banner = existing || document.createElement("div");
+  banner.id = "teacher-notice-banner";
+  banner.className = "board-box";
+  banner.style.cssText = "display:flex; align-items:flex-start; gap:10px; margin-bottom:14px; padding:13px 16px;";
+  banner.innerHTML = `<span style="font-size:1.15rem">📢</span><div><div class="board-label" style="margin-bottom:2px">Teacher Notice</div><p style="font-size:0.92rem">${escapeHtml(text)}</p></div>`;
+  if (!existing) {
+    journeyTab.prepend(banner);
+  }
 }
 
 function escapeHtml(str) {

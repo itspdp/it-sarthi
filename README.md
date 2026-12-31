@@ -1,85 +1,92 @@
-# 🚀 IT Sarthi CBSE — Class 10 IT (Code 402) Board Quest
+# 🚀 IT Sarthi CBSE — Class 10 IT (Code 402) Learning Journey
 
-An interactive, gamified web platform built for **CBSE Class 10 Information Technology (Code 402)** students preparing for the **2027 Board Exam (February 24, 2027)**. Designed with **Google Material 3 Expressive** aesthetics, zero-bloat browser audio/animations, and an instant **English ↔ Classroom Hindi-EN** bilingual engine.
+> **Current Live Version:** `v1.3` — **Teacher Admin Dashboard + World 3 (DBMS) Launch**  
+> **Target Exam:** CBSE Class 10 Information Technology (Code 402) Board Exam — **February 24, 2027**  
+> **Primary Class:** Batch **10th A** *(open to external learners via `Open Learner` mode)*
 
-Built for **Batch 10th A** and open to all CBSE Class 10 learners—hosted directly on **GitHub Pages** and powered by **Firebase (Spark Free Tier)**.
-
----
-
-## ✨ Key Features
-
-* **🎨 Material 3 Expressive & Mobile-First UI:** Dynamic unit-based tonal themes, responsive desktop side-rail / mobile bottom-bar, and **3 layout-safe font sizes** (`Normal`, `Large`, `Extra Large`).
-* **🌐 Instant Bilingual Toggle (`EN` ↔ `हिं-EN`):** Switch between pure English and daily-life Classroom Hinglish mid-lesson or mid-quiz without losing progress.
-* **⚡ 2-Layer Learning Cards:** Fun, relatable real-life hooks paired with an official **CBSE Board Exam Box** containing bolded marking-scheme phrasing.
-* **✍️ "Write in Your Own Words" Active Recall:** Paste-blocked writing checks with a **1-time, 5-second anti-cheat Quick Peek**, live CBSE keyword scanning, and automatic sync to the **Teacher Grading Queue**.
-* **🔊 Zero-Bloat Browser Tunes & FX:** Built-in Web Audio API synthesizer (tactile taps, rising combo chimes, victory fanfare) + confetti bursts, with a 1-tap classroom mute toggle.
-* **🏆 Gamified Journey:** Daily IST streaks, XP, expressive badges, custom emoji/initials avatars (1–2 emojis or 1–3 English characters), and a batch-filtered Leaderboard (`10th A` / `All Learners`).
-* **🔒 Privacy-First Firebase Setup:** Google Sign-In, Spark-tier read optimization, isolated `js/firebase-keys.js`, and a private Firestore `admins/{uid}` role check so **no teacher email is ever exposed** in public GitHub code.
+An interactive, mobile-first **Google Material 3 Expressive** web app built for **GitHub Pages** and **Firebase (Spark free plan)**. Students learn through relatable real-life hooks paired with official **CBSE Board Exam Boxes**, live hands-on sandboxes, timed anti-cheat **"Write in Your Own Words"** recall tests, browser synth audio/confetti, instant **English ↔ Classroom Hindi-EN** switching, and tagged CBSE PYQs.
 
 ---
 
-## 🗺️ 2026–27 Syllabus Journey & Roadmap
+## ✨ Live Features (`v1.3`)
 
-Aligned with the CBSE Class 10 IT (402) scheme (**50 Marks Theory + 50 Marks Practical**):
+### Student Portal (`index.html`)
+* **Google Material 3 Expressive UI:** Tonal color palettes per CBSE unit, spring micro-animations, desktop side rail, mobile bottom navigation bar, and **3 layout-safe font sizes** (`Normal` / `Large` / `Extra Large`).
+* **Instant Bilingual Toggle (`EN` ↔ `हिं-EN`):** Switch between Pure English and everyday classroom Hindi-English anytime—even mid-quest or mid-sandbox—without losing state.
+* **Custom Profiles & Avatars:** Google Sign-In via Firebase Auth, custom Display Name, Batch selector (`10th A` / `Open Learner`), and custom avatars supporting **any 1–2 emojis** or **1–3 English characters**.
+* **Zero-Bloat Browser Tunes & FX (`js/fx.js`):** Web Audio API synth tones (tap, rising combo chimes, gentle wrong nudge, victory fanfare) + lightweight confetti + 1-tap mute toggle.
+* **Anti-Cheat "Write in Your Own Words":** Copy-paste disabled, real-time CBSE Board keyword scanner, and strictly **one 5-second Quick Peek** (answer box blurs & locks while peeking). Submitted answers sync to the teacher's Grading Queue and display teacher grades & remarks in the student's Profile tab.
+* **World 3: Data Vault — DBMS & LibreOffice Base (12 Marks — 100% Live):**
+  1. **Quest 1:** Primary Key & Foreign Key (Insta Hook + 1-Tap Key Spotter + Own Words + 3 PYQs)
+  2. **Quest 2:** Live Interactive SQL Sandbox (`SELECT`, `WHERE`, `ORDER BY`, `UPDATE`, `DELETE` + 4 guided missions + mobile tap chips + `F5` run shortcut + 3 PYQs)
+  3. **Quest 3:** Relationships (`1:1`, `1:M`, `M:M`), LibreOffice Base Data Types, Forms & Reports (6-Card Match Game + Own Words + 3 PYQs)
+  4. **Quest 4:** World 3 PYQ Boss Battle (8 Board PYQs + live Boss HP bar + **SQL Ninja** badge)
+* **Gamification & Live Notices:** Feb 24 Exam Countdown, Board Readiness bar, IST daily streaks, XP, Expressive Badges, Batch **10th A** Leaderboard, and live Teacher Announcement banners.
 
-| World | CBSE Unit | Weightage | Status | Highlights |
-| :--- | :--- | :---: | :---: | :--- |
-| **World 3: Data Vault** | Unit 3: DBMS (LibreOffice Base & SQL) | 12 Marks | ✅ **Live** | Key Spotter, Live Interactive SQL Sandbox, Relationships Match Game, 8-Q PYQ Boss Battle |
-| **Teacher Admin Portal** | Monitoring & In-App Grading (`admin.html`) | — | 🚧 **Next** | Chart.js class analytics, Batch 10th A roster, "Own Words" grading queue, CSV export |
-| **World 2: Formula Forge** | Unit 2: Electronic Spreadsheet (Calc) | 10 Marks | ⏳ Planned | Live Formula Grid, Goal Seek Puzzle, Macro Simulator, Chart.js Graphs |
-| **World 4: Safety Command** | Unit 4: Workplace Health, Safety & Security | 10 Marks | ⏳ Planned | Office Hazard Hunter Game, Fire Class Matcher, Emergency Sequence Race |
-| **World 1: Document Studio** | Unit 1: Digital Documentation (Writer) | 8 Marks | ⏳ Planned | Live Text Wrap, Anchoring & Styles Lab, ToC Hierarchy Puzzle |
-| **World 0: Soft Skills** | Part A: Employability Skills | 10 Marks | ⏳ Planned | 7 Cs Fixer, SMART Goal Builder, Green Skills / SDG Swipe Deck |
-| **Final Arena** | 50-Mark Board Exam Simulator & PYQs | Full 50 | ⏳ Planned | Timed 2-Hour CBSE Blueprint Mock + Rapid Revision Mode |
+### Teacher Admin Dashboard (`admin.html`) — *NEW in v1.3*
+* **Private Zero-Email Admin Security:** Verified strictly against Firestore `admins/{uid}`—no teacher email is ever exposed in public GitHub code.
+* **Batch Filtering:** Switch cleanly between **Batch 10th A**, **All Learners**, and **Open Learners**.
+* **Chart.js Class Analytics:** Quest Completion vs. Avg PYQ Score bar chart, Class Readiness doughnut chart, and 7-day class activity trend line.
+* **In-App "Own Words" Grading Queue:** Review student written answers (with keyword hit counts & Peek usage tags), assign grades with 1-tap CBSE rubric chips (`2/2`, `1.5/2`, `1/2`, `0.5/2`) + remark presets, and publish live to students' Profile tabs (+15 Bonus XP automatically awarded on first grade).
+* **Student Roster & Inspector:** Search/sort students, drill down into quest scores and written answers, and save **private teacher notes** in `adminNotes/{uid}`.
+* **Live Class Notice Broadcaster & CSV Export:** Push/clear a live banner on `index.html` and download formula-safe CSV class progress reports for school records.
 
 ---
 
-## 🛠️ Tech Stack
+## 🗺️ Syllabus Roadmap & Version Status
 
-* **Frontend:** Vanilla HTML5, CSS3 (Custom Properties), Modular ES6 JavaScript (zero build step)
-* **Audio & FX:** Native Web Audio API + HTML5 Canvas Confetti
-* **Analytics (Admin):** Chart.js (via CDN)
-* **Backend & Auth:** Firebase Modular SDK v10+ (Google Authentication + Cloud Firestore)
-* **Hosting:** GitHub Pages
+| World | CBSE Unit (2026–27) | Theory Marks | Status |
+| :--- | :--- | :---: | :--- |
+| **World 3: Data Vault** | Unit 3 — DBMS & LibreOffice Base | 12 | ✅ **Live (4 Quests + Live SQL Sandbox)** |
+| **Teacher Admin Portal** | Analytics, In-App Grading Queue & CSV | — | ✅ **Live (`v1.3` — `admin.html`)** |
+| **World 2: Formula Forge** | Unit 2 — LibreOffice Calc (Goal Seek, Macros, Charts) | 10 | 🔜 **Next Sprint (Sprint 2B)** |
+| **World 4: Safety Command** | Unit 4 — Workplace Health, Safety & Security | 10 | 🗓️ Planned (Sprint 3) |
+| **World 1: Document Studio** | Unit 1 — LibreOffice Writer (Styles, Wrap, ToC) | 8 | 🗓️ Planned (Sprint 3) |
+| **World 0: Soft Skills** | Part A — Employability Skills | 10 | 🗓️ Planned (Sprint 3) |
+| **Final Arena** | 50-Mark Board Exam Simulator + Feb 23 Rapid Sprint | Full 50 | 🗓️ Planned (Sprint 4) |
 
 ---
 
-## 📂 Repository Structure
+## 📁 Repository Structure
 
 ```text
 it-sarthi-cbse/
-├── index.html               # Student App Shell (Journey, Weekly, Ranks, Badges, Profile)
-├── admin.html               # Role-gated Teacher Admin & Grading Dashboard (Upcoming)
-├── firestore.rules          # Production Firestore Security Rules (UID-based Admin)
+├── index.html                # Student App Shell (Journey, Weekly, Ranks, Badges, Profile)
+├── admin.html                # Role-Gated Teacher Admin Dashboard (Charts, Grading, CSV)
+├── firestore.rules           # Production Firestore Security Rules (private admins/{uid})
+├── README.md                 # Live Project Documentation & Version History
 ├── css/
-│   ├── tokens.css           # Material 3 Expressive colors, typography & font-scale tokens
-│   ├── app.css              # Core layout, navigation, modals & responsive rules
-│   └── labs.css             # Interactive SQL sandbox, tables, match games & Boss HUD
+│   ├── tokens.css            # Material 3 Expressive colors, radii, typography & font scaling
+│   ├── app.css               # Student layout, modals, responsive mobile bottom nav
+│   ├── labs.css              # Interactive SQL Sandbox, Match Game & Boss Battle styles
+│   └── admin.css             # Teacher Admin Dashboard layout, charts & grading cards
 └── js/
-    ├── firebase-keys.js     # Isolated Firebase Web App config keys
-    ├── firebase-config.js   # Auth, Firestore sync, Spark-safe queries & Demo fallback
-    ├── fx.js                # Web Audio synth tunes, confetti, floating XP & toasts
-    ├── i18n.js              # Instant EN <-> Classroom Hindi-EN dictionary & engine
-    ├── app.js               # Core state, Journey Map, Leaderboard, Badges & Profile
+    ├── firebase-keys.js      # Your 6 Firebase Web App keys ONLY (never overwritten by updates)
+    ├── firebase-config.js    # Spark-safe Firestore & Auth layer
+    ├── fx.js                 # Web Audio API synth sounds, confetti & floating XP
+    ├── i18n.js               # Instant English <-> Classroom Hindi-EN engine
+    ├── app.js                # Student Journey controller, avatar parser & quest router
+    ├── admin.js              # Teacher Admin analytics, grading queue, inspector & CSV export
     └── labs/
-        └── world3-dbms.js   # World 3: Keys, Live SQL Engine, Match Game & Boss Battle
+        └── world3-dbms.js    # Complete Unit 3 (DBMS) labs, safe SQL engine & 17 PYQs
 ```
 
 ---
 
-## 🚀 Setup & Deployment (GitHub Pages + Firebase)
+## ⚙️ Direct GitHub Pages + Firebase Setup
 
-1. **Create a Firebase Project** on the free **Spark** plan.
-2. **Enable Google Auth:** Go to **Authentication → Sign-in method → Google** and enable it. Under **Authentication → Settings → Authorized domains**, add `<your-username>.github.io`.
-3. **Create Firestore Database:** Choose `asia-south1 (Mumbai)` in **Production mode**, then paste the contents of `firestore.rules` into **Firestore → Rules** and click **Publish**.
-4. **Add Web App Keys:** Register a Web App in **Project Settings**, then paste your 6 keys into `js/firebase-keys.js`.
-5. **Deploy on GitHub Pages:** Go to **Repo Settings → Pages**, select `main` branch and `/(root)`, and click **Save**.
-6. **Activate Private Admin Role:**
-   * Sign in with Google on your live site, open the **Profile** tab, and click **Copy UID**.
-   * In Firebase Console → **Firestore → Data**, create a collection named `admins`, add a document with your copied **UID** as the Document ID, and add one boolean field: `active: true`.
+1. **Firebase Auth:** Enable **Google** under *Authentication → Sign-in method*, and add `<your-username>.github.io` under *Authentication → Settings → Authorized domains*.
+2. **Firestore Database:** Create in **asia-south1 (Mumbai)** in production mode, then publish `firestore.rules` under *Firestore Database → Rules*.
+3. **Firebase Keys:** Paste your 6 Web App keys into `js/firebase-keys.js` (no Admin email is needed in code).
+4. **Activate Private Admin Role:** Sign in on your live site, copy your **UID** from the Profile tab, then in Firebase Console → *Firestore Database → Data*, create collection `admins` → document ID `<YOUR_UID>` → boolean field `active: true`.
+5. **Host on GitHub Pages:** Enable GitHub Pages on `main` / `/(root)`.
 
 ---
 
-## 📜 License
+## 📜 Version History
 
-Built for educational use for CBSE Class 10 IT (402) students.
+* **`v1.3` (Current):** Shipped full **Teacher Admin Dashboard (`admin.html`)** with Chart.js analytics, Batch 10th A filtering, **Own Words In-App Grading Queue**, Student Inspector + private notes, Live Class Announcement banner, CSV export, and updated `firestore.rules` allowing Admin grade publishing.
+* **`v1.2.1`:** Full 11-file codebase audit hotfix (fixed mid-quiz/mid-peek language-switch lockups, double-tap XP lock, teacher grade preservation on quest replay, multi-line SQL, Boss HP math, and ~80% Firestore read reduction).
+* **`v1.2` (Sprint 2A):** Shipped complete **World 3: Data Vault (DBMS, 12 Marks)** with Live SQL Sandbox, 6-Card Match Game, 1-Tap Key Spotter, and 8-PYQ Boss Battle.
+* **`v1.1` (Sprint 1 v3):** Isolated `js/firebase-keys.js`, switched to private `admins/{uid}` security (zero email on GitHub), fixed Firestore write rule, and added IST daily streaks.
+* **`v1.0` (Sprint 1 v2):** Initial Material 3 Expressive shell, EN/Hindi-EN switcher, 3 font sizes, custom 1–2 emoji / 3-char avatars, Web Audio synth tunes, and anti-cheat 5-second Quick Peek.

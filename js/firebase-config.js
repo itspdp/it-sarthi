@@ -290,6 +290,19 @@ export const backend = {
     }
   },
 
+  async fetchAnnouncement() {
+    if (!this.isLive || !db || !fbStoreMod) return null;
+    try {
+      const snap = await fbStoreMod.getDoc(fbStoreMod.doc(db, "meta", "announcement"));
+      if (snap.exists() && snap.data().active && snap.data().text) {
+        return String(snap.data().text);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
   async fetchAllStudentsForAdmin() {
     if (!this.isLive || !currentAuthUser) return [];
     const usersRef = fbStoreMod.collection(db, "users");
